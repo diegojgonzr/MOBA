@@ -180,7 +180,7 @@ export function createLobby({ ui, sound, onDone, preview, openSettings }) {
       <div class="mp-box">
         <button class="tab on" data-net="online">Multijugador</button>
         <button class="tab" data-net="offline">Solo vs IA</button>
-        <input data-el="server" type="text" placeholder="ws://192.168.0.186:2567" />
+        <input data-el="server" type="text" placeholder="wss://moba-8odq.onrender.com" />
       </div>
       <button class="big blue" data-go="search">Buscar partida</button>
       <button class="ghost" data-go="start">Volver</button>
@@ -334,6 +334,8 @@ export function createLobby({ ui, sound, onDone, preview, openSettings }) {
             if (s.heroId) preview?.set(keyOf(s), s.heroId, { flourish: false });
           }
           const cur = order[turnIndex];
+          drawSlots();
+          drawCards();
           if (data.done) {
             el("turn").textContent = "¡Que comience la batalla!";
             later(showVersus, 900);
@@ -345,8 +347,8 @@ export function createLobby({ ui, sound, onDone, preview, openSettings }) {
           if (cur?.isPlayer) {
             if (takenBy(player, selected)) selected = available(player)[0].id;
             preview?.set(keyOf(player), selected, { flourish: true });
+            drawCards();
           }
-          drawCards();
         });
         conn.room.onMessage("startMatch", (lineup) => {
           hide();
@@ -510,7 +512,8 @@ export function createLobby({ ui, sound, onDone, preview, openSettings }) {
       el(team).innerHTML = teams[team]
         .map((s) => {
           const h = s.heroId && HEROES.find((x) => x.id === s.heroId);
-          const now = order[turnIndex] === s;
+          const cur = order[turnIndex];
+          const now = !!cur && (cur === s || (s.team === cur.team && s.role === cur.role && s.label === cur.label));
           return `<div class="slot${now ? " now" : ""}${s.isPlayer ? " me" : ""}">${h ? `<img src="${assetUrl(h.portrait)}" alt="">` : `<div class="empty"></div>`}<div class="who">${s.label}<small>${h ? h.name : now ? "Eligiendo…" : "Esperando"}</small><span class="tag" style="background:${ROLES[s.role].color}">${ROLES[s.role].name}</span></div></div>`;
         })
         .join("");

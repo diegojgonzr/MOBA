@@ -1,22 +1,38 @@
 // Cliente Colyseus para matchmaking, draft y sincronización en partida.
 import { Client } from "@colyseus/sdk";
 
+export const DEFAULT_SERVER = "wss://moba-8odq.onrender.com";
+const STORAGE_KEY = "moba.server.v2";
+
 export function defaultServerUrl() {
-  const saved = localStorage.getItem("moba.server");
-  if (saved) return saved;
-  const host = typeof location !== "undefined" && location.hostname && location.hostname !== "localhost" ? location.hostname : "192.168.0.186";
-  return `ws://${host}:2567`;
+  return localStorage.getItem(STORAGE_KEY) || DEFAULT_SERVER;
 }
 
 export async function connectMatch({ url, mode, name }) {
   const serverUrl = (url || defaultServerUrl()).trim();
-  localStorage.setItem("moba.server", serverUrl);
+  localStorage.setItem(STORAGE_KEY, serverUrl);
   const client = new Client(serverUrl);
   const room = await client.joinOrCreate("moba", { mode, name });
+
+  let ping = null;
+  room.onMessage("pong", (t0) => {
+    ping = Math.max(1, Math.round(performance.now() - t0));
+  });
+  const sendPing = () => {
+    try {
+      room.send("ping", performance.now());
+    } catch {}
+  };
+  sendPing();
+  const pingTimer = setInterval(sendPing, 2000);
+
   return {
     room,
     get sessionId() {
       return room.sessionId;
+    },
+    get ping() {
+      return ping;
     },
     startWithBots() {
       room.send("startWithBots");
@@ -34,6 +50,7 @@ export async function connectMatch({ url, mode, name }) {
       room.send("fxEvent", ev);
     },
     leave() {
+      clearInterval(pingTimer);
       return room.leave();
     },
   };

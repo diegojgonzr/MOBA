@@ -345,6 +345,10 @@ html[data-input=touch] #ui .recall{right:calc(184px + env(safe-area-inset-right)
 @keyframes autoPulse{50%{opacity:.65}}
 #ui .kda{position:absolute;left:50%;top:calc(48px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:3px 12px;border-radius:12px;background:#0b1630cc;border:1.5px solid #ffffff33;font:800 12px system-ui,sans-serif;color:#dbe7ff;box-shadow:0 2px 6px #0006;white-space:nowrap}
 #ui .kda b{color:${GOLD};font-variant-numeric:tabular-nums}
+#ui .ping{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(166px + env(safe-area-inset-top));display:none;align-items:center;gap:5px;padding:3px 9px;border-radius:10px;background:#0b1630cc;border:1.5px solid #ffffff33;font:800 11px system-ui,sans-serif;color:#dbe7ff;box-shadow:0 2px 6px #0006;font-variant-numeric:tabular-nums}
+#ui .ping i{width:7px;height:7px;border-radius:50%;background:#7dff8a;display:block}
+#ui .ping.mid i{background:${GOLD}}
+#ui .ping.bad i{background:#ff6b5b}
 #ui .minimap{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));width:150px;height:150px;border-radius:14px;border:2px solid #ffc83daa;background:#0b1630cc;box-shadow:0 3px 8px #0008;cursor:pointer;pointer-events:auto}
 #ui .score{position:absolute;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:4px 8px;border-radius:16px;background:#0b1630dd;border:2px solid #ffffff33;font:900 20px system-ui,sans-serif;color:#fff;box-shadow:0 3px 8px #0008}
 #ui .score b{min-width:38px;text-align:center;padding:2px 8px;border-radius:10px}
@@ -375,6 +379,7 @@ html[data-input=touch] #ui .recall{right:calc(184px + env(safe-area-inset-right)
 #touch .touch-button[data-action=skill3]{right:10px;bottom:88px;width:58px;height:58px;font-size:10px !important;box-shadow:0 0 14px #ffc83d99 !important}
 @media (max-height:540px){
   #ui .minimap{top:4px;left:4px;width:112px;height:112px;border-radius:10px}
+  #ui .ping{left:4px;top:120px;font-size:10px;padding:2px 7px}
   #ui .score{top:4px;padding:2px 6px;gap:6px;font-size:15px;border-radius:12px}
   #ui .score b{min-width:28px;padding:1px 6px}
   #ui .score span{font-size:12px;min-width:40px}
@@ -466,6 +471,9 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   const kdaEl = document.createElement("div");
   kdaEl.className = "kda";
   kdaEl.innerHTML = `<span>Bajas <b>0</b></span><span>·</span><span>Muertes <b>0</b></span><span>·</span><span>Asist. <b>0</b></span>`;
+  const pingEl = document.createElement("div");
+  pingEl.className = "ping";
+  pingEl.innerHTML = `<i></i><span>-- ms</span>`;
   const buffBar = document.createElement("div");
   buffBar.className = "buffs";
   let buffText = "";
@@ -509,7 +517,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   addEventListener("keydown", (e) => {
     if (e.code === "Escape" && hud.style.display !== "none") settingsPanel.toggle();
   });
-  hud.append(hint, deadText, skillBar, banner, goldBtn, slots, shop, minimap, score, kdaEl, autoTag, buffBar, recallBtn, channel, endScreen, cfgBtn);
+  hud.append(hint, deadText, skillBar, banner, goldBtn, slots, shop, minimap, pingEl, score, kdaEl, autoTag, buffBar, recallBtn, channel, endScreen, cfgBtn);
   hud.style.display = "none";
   let bannerTime = 0;
   function say(text, seconds = 3) {
@@ -3291,7 +3299,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     return {
       t: Number(match.time.toFixed(2)),
       k: match.kills,
-      win: ended ? (!cores[enemyTeam(player?.team ?? "blue")]?.alive) : null,
+      win: ended ? (!cores.red?.alive ? "blue" : "red") : null,
       h: heroes.map((h) => ({
         x: Number(h.obj.position.x.toFixed(2)),
         y: Number(h.obj.position.y.toFixed(2)),
@@ -3332,7 +3340,8 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     if (!match || !snap) return;
     match.time = snap.t;
     match.kills = snap.k;
-    snap.h.forEach((sh, i) => {
+    if (snap.win && !ended) finish(snap.win === player?.team);
+    snap.h?.forEach((sh, i) => {
       const h = heroes[i];
       if (!h) return;
       h.netPos = new THREE.Vector3(sh.x, sh.y, sh.z);
@@ -3447,7 +3456,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         } else {
           deadText.style.display = "none";
           netSendTimer += delta;
-          if (netSendTimer >= 0.05) {
+          if (netSendTimer >= 0.033) {
             netSendTimer = 0;
             const stick = input.vector();
             net.sendInput({ stick: { x: Number(stick.x.toFixed(2)), y: Number(stick.y.toFixed(2)) }, attack: input.down("attack") });
@@ -3558,6 +3567,15 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       kdaNums[0].textContent = player.kills;
       kdaNums[1].textContent = player.deaths;
       kdaNums[2].textContent = player.assists;
+      if (net) {
+        const ms = net.ping;
+        pingEl.style.display = "flex";
+        pingEl.classList.toggle("mid", ms != null && ms >= 80 && ms <= 160);
+        pingEl.classList.toggle("bad", ms != null && ms > 160);
+        pingEl.lastElementChild.textContent = ms != null ? `${ms} ms` : "-- ms";
+      } else {
+        pingEl.style.display = "none";
+      }
       drawMinimap();
       if (moveMarker.visible) {
         const pulse = 1 + Math.sin(match.time * 8) * 0.14;

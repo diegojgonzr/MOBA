@@ -67,6 +67,10 @@ class MobaRoom extends Room {
       if (this.phase !== "playing" || client.sessionId !== this.hostId) return;
       this.broadcast("fxEvent", ev, { except: client });
     });
+
+    this.onMessage("ping", (client, t) => {
+      client.send("pong", t);
+    });
   }
 
   onJoin(client, options) {
