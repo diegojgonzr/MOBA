@@ -1,0 +1,25 @@
+{
+  "name": "web-game",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "server": "node server/index.js",
+    "android:sync": "vite build && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.1.1",
+    "@colyseus/sdk": "0.18.9",
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "phaser": "4.2.1",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/cli": "^8.6.3",
+    "@colyseus/core": "0.18.27",
+    "@colyseus/ws-transport": "0.18.4",
+    "vite": "8.3.6"
+  }
+}

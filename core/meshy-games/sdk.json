@@ -1,0 +1,14 @@
+{
+  "repository": "taichi-dev/meshy-game-platform",
+  "commit": "1714d32521a644a6c8181716789d73e5fe555341",
+  "version": "1.1.0",
+  "files": {
+    "base/fullscreen.js": "e06bbfd6f5427d6c194d5831e5ace60e8f3d95da18456eae6ee58f52ed458af5",
+    "base/saves.js": "90834f915a32e87677a6b6d9371e79ab68afec97b5afe453723b36997950fe97",
+    "base/sound.js": "e6d2c8febe48ddccf253efa587e82f515f590bb75cc5d8feb3f5dbf8c0670087",
+    "base/storage.js": "c9a807b7ecd910c51e096a34235bcf629c2889980ef0c08a9a3a2f455d0651f6",
+    "base/text-format.js": "e2008712623e61fd865434a5b2ed1ba833e159d190b0dadb11ee31fb18971a4c",
+    "base/text.js": "6aa787dd489e471fcd446f8b92a20316b35dd31e7af399d4fac46dbd48bafe80"
+  },
+  "features": "c196b33fe74d1b433c571c038013f5d18b6c8eb61050a2d70d21107c97939b6b"
+}

@@ -1,0 +1,240 @@
+// Servidor multijugador en tiempo real con Colyseus para Leyendas del Carril.
+// Ejecuta matchmaking, sala de espera, draft por turnos y retransmisión de entradas/estado.
+import http from "node:http";
+import os from "node:os";
+import { Server, Room } from "@colyseus/core";
+import { WebSocketTransport } from "@colyseus/ws-transport";
+import { MODES } from "../src/map.js";
+import { HEROES, ROLES } from "../src/heroes.js";
+
+const PORT = Number(process.env.PORT) || 2567;
+const ROLES_LIST = Object.keys(ROLES);
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+class MobaRoom extends Room {
+  onCreate(options) {
+    this.mode = MODES[options?.mode] ? options.mode : "classic";
+    this.teamSize = MODES[this.mode].teamSize;
+    this.maxClients = this.teamSize * 2;
+    this.phase = "waiting"; // waiting | pick | playing
+    this.players = new Map(); // sessionId -> { sessionId, name, team, index }
+    this.hostId = null;
+    this.teams = null;
+    this.order = [];
+    this.turnIndex = -1;
+    this.turnTimer = null;
+    this.turnLeft = 15;
+    this.waitTimer = null;
+
+    this.setMetadata({ mode: this.mode, phase: this.phase });
+
+    this.onMessage("startWithBots", (client) => {
+      if (this.phase === "waiting" && client.sessionId === this.hostId) {
+        this.beginPick();
+      }
+    });
+
+    this.onMessage("pickHero", (client, data) => {
+      if (this.phase !== "pick") return;
+      const slot = this.order[this.turnIndex];
+      if (!slot || slot.sessionId !== client.sessionId) return;
+      const id = data?.heroId;
+      if (!HEROES.some((h) => h.id === id)) return;
+      if (this.teams[slot.team].some((s) => s !== slot && s.heroId === id)) return;
+      this.lockIn(slot, id);
+    });
+
+    this.onMessage("input", (client, data) => {
+      if (this.phase !== "playing" || !this.hostId) return;
+      if (client.sessionId === this.hostId) return;
+      const hostClient = this.clients.find((c) => c.sessionId === this.hostId);
+      hostClient?.send("remoteInput", { sessionId: client.sessionId, input: data });
+    });
+
+    this.onMessage("state", (client, snapshot) => {
+      if (this.phase !== "playing" || client.sessionId !== this.hostId) return;
+      this.broadcast("state", snapshot, { except: client });
+    });
+
+    this.onMessage("fxEvent", (client, ev) => {
+      if (this.phase !== "playing" || client.sessionId !== this.hostId) return;
+      this.broadcast("fxEvent", ev, { except: client });
+    });
+  }
+
+  onJoin(client, options) {
+    if (this.phase !== "waiting") {
+      throw new Error("La partida ya ha comenzado");
+    }
+    const blueCount = [...this.players.values()].filter((p) => p.team === "blue").length;
+    const redCount = [...this.players.values()].filter((p) => p.team === "red").length;
+    const team = blueCount <= redCount ? "blue" : "red";
+    const usedIndices = new Set([...this.players.values()].filter((p) => p.team === team).map((p) => p.index));
+    let index = 0;
+    while (usedIndices.has(index)) index++;
+
+    const name = String(options?.name || `Jugador ${this.players.size + 1}`).slice(0, 16);
+    const info = { sessionId: client.sessionId, name, team, index };
+    this.players.set(client.sessionId, info);
+    if (!this.hostId) this.hostId = client.sessionId;
+
+    this.broadcastLobby();
+
+    if (this.players.size >= this.maxClients) {
+      this.beginPick();
+    } else if (!this.waitTimer) {
+      // Espera hasta 20s por más jugadores; el anfitrión puede pulsar "Empezar ya" antes.
+      this.waitTimer = this.clock.setTimeout(() => {
+        if (this.phase === "waiting") this.beginPick();
+      }, 20000);
+    }
+  }
+
+  onLeave(client) {
+    this.players.delete(client.sessionId);
+    if (this.hostId === client.sessionId) {
+      this.hostId = this.players.keys().next().value ?? null;
+    }
+    if (this.phase === "waiting") {
+      this.broadcastLobby();
+    } else if (this.phase === "playing") {
+      this.broadcast("playerLeft", { sessionId: client.sessionId, hostId: this.hostId });
+    }
+  }
+
+  onDispose() {
+    this.turnTimer?.clear();
+    this.waitTimer?.clear();
+  }
+
+  broadcastLobby() {
+    this.broadcast("lobbyState", {
+      mode: this.mode,
+      maxClients: this.maxClients,
+      hostId: this.hostId,
+      players: [...this.players.values()],
+    });
+  }
+
+  beginPick() {
+    if (this.phase !== "waiting") return;
+    this.waitTimer?.clear();
+    this.phase = "pick";
+    this.lock();
+    this.setMetadata({ mode: this.mode, phase: this.phase });
+
+    const n = this.teamSize;
+    const makeTeam = (team) => {
+      const roles = shuffle([...ROLES_LIST]).slice(0, n);
+      return roles.map((role, i) => {
+        const human = [...this.players.values()].find((p) => p.team === team && p.index === i);
+        return {
+          team,
+          role,
+          heroId: null,
+          sessionId: human ? human.sessionId : null,
+          isPlayer: !!human,
+          label: human ? human.name : `${team === "blue" ? "Aliado" : "Rival"} ${i + 1}`,
+        };
+      });
+    };
+
+    this.teams = { blue: makeTeam("blue"), red: makeTeam("red") };
+    this.order = [];
+    const next = { blue: 0, red: 0 };
+    let side = "blue";
+    let take = 1;
+    while (this.order.length < n * 2) {
+      for (let k = 0; k < take && next[side] < n; k++) this.order.push(this.teams[side][next[side]++]);
+      side = side === "blue" ? "red" : "blue";
+      take = 2;
+    }
+
+    this.turnIndex = -1;
+    this.nextTurn();
+  }
+
+  nextTurn() {
+    this.turnTimer?.clear();
+    this.turnIndex++;
+    const slot = this.order[this.turnIndex];
+    if (!slot) {
+      this.phase = "playing";
+      this.broadcast("pickState", { teams: this.teams, turnIndex: this.turnIndex, turnLeft: 0, done: true, hostId: this.hostId });
+      this.clock.setTimeout(() => {
+        this.broadcast("startMatch", {
+          mode: this.mode,
+          hostId: this.hostId,
+          blue: this.teams.blue,
+          red: this.teams.red,
+        });
+      }, 2800);
+      return;
+    }
+
+    this.turnLeft = 15;
+    this.broadcastPick();
+
+    if (!slot.sessionId) {
+      this.clock.setTimeout(() => {
+        const want = HEROES.find((h) => h.role === slot.role) ?? HEROES[0];
+        const pool = HEROES.filter((h) => !this.teams[slot.team].some((s) => s !== slot && s.heroId === h.id));
+        const pick = pool.includes(want) ? want : pool[Math.floor(Math.random() * pool.length)];
+        this.lockIn(slot, pick.id);
+      }, 900 + Math.random() * 1000);
+    } else {
+      this.turnTimer = this.clock.setInterval(() => {
+        this.turnLeft -= 1;
+        this.broadcast("turnTick", { turnLeft: Math.max(0, this.turnLeft) });
+        if (this.turnLeft <= 0) {
+          const want = HEROES.find((h) => h.role === slot.role) ?? HEROES[0];
+          const pool = HEROES.filter((h) => !this.teams[slot.team].some((s) => s !== slot && s.heroId === h.id));
+          const pick = pool.includes(want) ? want : pool[0];
+          this.lockIn(slot, pick.id);
+        }
+      }, 1000);
+    }
+  }
+
+  lockIn(slot, heroId) {
+    if (slot.heroId) return;
+    slot.heroId = heroId;
+    this.nextTurn();
+  }
+
+  broadcastPick() {
+    this.broadcast("pickState", {
+      teams: this.teams,
+      turnIndex: this.turnIndex,
+      turnLeft: this.turnLeft,
+      orderSlot: this.order[this.turnIndex] ?? null,
+      done: false,
+      hostId: this.hostId,
+    });
+  }
+}
+
+const server = http.createServer();
+
+const gameServer = new Server({
+  transport: new WebSocketTransport({ server }),
+});
+
+gameServer.define("moba", MobaRoom);
+
+gameServer.listen(PORT, "0.0.0.0").then(() => {
+  const ips = Object.values(os.networkInterfaces())
+    .flat()
+    .filter((i) => i && i.family === "IPv4" && !i.internal)
+    .map((i) => i.address);
+  console.log(`\n[Colyseus] Servidor multijugador escuchando en:`);
+  console.log(`  - Local:  ws://127.0.0.1:${PORT}`);
+  for (const ip of ips) console.log(`  - Red Wi-Fi (móvil): ws://${ip}:${PORT}`);
+});

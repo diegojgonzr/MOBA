@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Leyendas del Carril</string>
+    <string name="title_activity_main">Leyendas del Carril</string>
+    <string name="package_name">com.leyendasdelcarril.moba</string>
+    <string name="custom_url_scheme">com.leyendasdelcarril.moba</string>
+</resources>

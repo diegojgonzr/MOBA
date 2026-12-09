@@ -1,0 +1,31 @@
+{
+  "look": "cartoon",
+  "note": "The Meshy sound library was unavailable when the sound was made: every effect is a measured preset from sfx_synth.js (source code). Wiring: src/audio/sound.js.",
+  "cues": [
+    { "id": "swing", "when": "the hero swings the sword in a basic attack", "event": "move.whoosh", "source": "code", "preset": "whoosh" },
+    { "id": "hit", "when": "the hero's sword strikes an enemy", "event": "impact.generic", "source": "code", "preset": "hit" },
+    { "id": "dash", "when": "the hero dashes forward with the first skill", "event": "move.whoosh", "source": "code", "preset": "dash" },
+    { "id": "spin", "when": "the hero spins the sword around with the second skill", "event": "move.whoosh", "source": "code", "preset": "whip_crack" },
+    { "id": "leap", "when": "the hero leaps into the air with the ultimate", "event": "move.jump", "source": "code", "preset": "jump" },
+    { "id": "slam", "when": "the hero lands the ultimate and slams the ground", "event": "impact.generic", "source": "code", "preset": "hit_heavy" },
+    { "id": "towerShot", "when": "a crystal tower fires a magic bolt", "event": "magic.cast", "source": "code", "preset": "magic_cast" },
+    { "id": "hurt", "when": "the hero takes damage", "event": "life.hurt", "source": "code", "preset": "hurt" },
+    { "id": "heroDown", "when": "the hero is defeated", "event": "move.land", "source": "code", "preset": "body_fall" },
+    { "id": "respawn", "when": "the hero respawns at the base", "event": "magic.teleport", "source": "code", "preset": "teleport" },
+    { "id": "minionDown", "when": "a minion soldier falls", "event": "move.land", "source": "code", "preset": "body_fall" },
+    { "id": "rivalDown", "when": "the red knight is defeated", "event": "move.land", "source": "code", "preset": "body_fall" },
+    { "id": "structureDown", "when": "a tower or a core is destroyed", "event": "destroy.explosion", "source": "code", "preset": "explosion" },
+    { "id": "gold", "when": "the hero earns gold for a kill", "event": "reward.coin", "source": "code", "preset": "coin_bell" },
+    { "id": "buy", "when": "the player buys an item in the shop", "event": "reward.coin", "source": "code", "preset": "cash_register" },
+    { "id": "shopOpen", "when": "the shop opens", "event": "ui.open", "source": "code", "preset": "ui_open" },
+    { "id": "shopClose", "when": "the shop closes", "event": "ui.close", "source": "code", "preset": "ui_close" },
+    { "id": "wave", "when": "a new wave of minions marches out", "event": "ui.alert", "source": "code", "preset": "warning_rise" },
+    { "id": "denied", "when": "the hero hits a structure that is still protected", "event": "ui.error", "source": "code", "preset": "ui_error_soft" },
+    { "id": "win", "when": "the enemy core is destroyed and the match is won", "event": "jingle.win", "source": "code", "preset": "win_jingle" },
+    { "id": "lose", "when": "the player's core is destroyed and the match is lost", "event": "jingle.lose", "source": "code", "preset": "lose_jingle" }
+  ],
+  "music": {
+    "brief": { "play": "lane combat in bursts", "energy": 3, "bpm": 128, "world": "colorful cartoon fantasy", "genre": "heroic fantasy orchestral", "palette": ["brass", "staccato strings", "snare and taiko"], "never": ["vocals"] },
+    "tracks": [ { "id": "battle", "file": "audio/musica-batalla.mp3", "source": "generated", "task": "3ff84d33-8d57-5af2-ae08-4847c01e7992", "loop": { "by": "file", "start": 0.01, "end": 51.872, "crossfade": 0.25 }, "bus_gain": 0.26 } ]
+  }
+}

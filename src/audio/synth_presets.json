@@ -1,0 +1,4378 @@
+{
+ "_about": "Sound effects made in code by sfx_synth.js. Each preset names the event it serves, what it is, the things it can stand for, the looks it suits and its layers. Every preset was rendered and measured (length, onset, level, one sound, loop seam); none was listened to.",
+ "ui_click": {
+  "event": "ui.click",
+  "what": "a short dry click",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.06,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     1400,
+     900
+    ],
+    "env": [
+     0.001,
+     0.05
+    ],
+    "amp": 0.8
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "hp",
+     3000,
+     3000,
+     0.8
+    ],
+    "dur": 0.02,
+    "env": [
+     0.0005,
+     0.015
+    ],
+    "amp": 0.3
+   }
+  ]
+ },
+ "ui_hover": {
+  "event": "ui.hover",
+  "what": "a faint high tick",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.04,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     1800,
+     1600
+    ],
+    "env": [
+     0.002,
+     0.035
+    ],
+    "amp": 0.5
+   }
+  ]
+ },
+ "ui_confirm": {
+  "event": "ui.confirm",
+  "what": "two rising notes",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.24,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "triangle",
+    "f": [
+     660,
+     660
+    ],
+    "dur": 0.09,
+    "env": [
+     0.003,
+     0.09
+    ]
+   },
+   {
+    "kind": "tone",
+    "wave": "triangle",
+    "f": [
+     990,
+     990
+    ],
+    "at": 0.08,
+    "dur": 0.16,
+    "env": [
+     0.003,
+     0.15
+    ]
+   }
+  ]
+ },
+ "ui_back": {
+  "event": "ui.close",
+  "what": "two falling notes",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.22,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "triangle",
+    "f": [
+     880,
+     880
+    ],
+    "dur": 0.09,
+    "env": [
+     0.003,
+     0.09
+    ]
+   },
+   {
+    "kind": "tone",
+    "wave": "triangle",
+    "f": [
+     587,
+     587
+    ],
+    "at": 0.08,
+    "dur": 0.14,
+    "env": [
+     0.003,
+     0.13
+    ]
+   }
+  ]
+ },
+ "ui_error": {
+  "event": "ui.error",
+  "what": "a low double buzz",
+  "things": [
+   "buzz",
+   "buzzer",
+   "wrong"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.3,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "square",
+    "f": [
+     146,
+     138
+    ],
+    "env": [
+     0.004,
+     0.06,
+     0.22
+    ],
+    "amp": 0.5
+   },
+   {
+    "kind": "tone",
+    "wave": "square",
+    "f": [
+     155,
+     147
+    ],
+    "env": [
+     0.004,
+     0.06,
+     0.22
+    ],
+    "amp": 0.4
+   }
+  ]
+ },
+ "ui_error_soft": {
+  "event": "ui.error",
+  "what": "a gentle falling uh-oh",
+  "things": [
+   "uhoh",
+   "deny"
+  ],
+  "looks": [
+   "cartoon"
+  ],
+  "seconds": 0.44,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     392,
+     392
+    ],
+    "dur": 0.16,
+    "env": [
+     0.01,
+     0.16
+    ]
+   },
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     311,
+     294
+    ],
+    "at": 0.2,
+    "dur": 0.24,
+    "env": [
+     0.01,
+     0.22
+    ]
+   }
+  ]
+ },
+ "ui_toggle": {
+  "event": "ui.toggle",
+  "what": "a double click",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.09,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     900,
+     700
+    ],
+    "dur": 0.03,
+    "env": [
+     0.001,
+     0.03
+    ]
+   },
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     1300,
+     1100
+    ],
+    "at": 0.05,
+    "dur": 0.03,
+    "env": [
+     0.001,
+     0.03
+    ]
+   }
+  ]
+ },
+ "ui_open": {
+  "event": "ui.open",
+  "what": "a short rising sweep",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.18,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     400,
+     900
+    ],
+    "env": [
+     0.01,
+     0.17
+    ],
+    "amp": 0.6
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     800,
+     2400,
+     1.2
+    ],
+    "env": [
+     0.02,
+     0.15
+    ],
+    "amp": 0.25
+   }
+  ]
+ },
+ "ui_close": {
+  "event": "ui.close",
+  "what": "a short falling sweep",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.18,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     900,
+     400
+    ],
+    "env": [
+     0.01,
+     0.17
+    ],
+    "amp": 0.6
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     2400,
+     800,
+     1.2
+    ],
+    "env": [
+     0.02,
+     0.15
+    ],
+    "amp": 0.25
+   }
+  ]
+ },
+ "ui_type": {
+  "event": "ui.type",
+  "what": "one key tick",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.035,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     2500,
+     1800,
+     2
+    ],
+    "env": [
+     0.0005,
+     0.03
+    ]
+   }
+  ]
+ },
+ "notification": {
+  "event": "ui.confirm",
+  "what": "a two-note bell",
+  "things": [
+   "notification",
+   "ding",
+   "bell"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.6,
+  "layers": [
+   {
+    "kind": "fm",
+    "f": [
+     880,
+     880
+    ],
+    "ratio": 3.5,
+    "index": [
+     2,
+     0.2
+    ],
+    "dur": 0.4,
+    "env": [
+     0.002,
+     0.38
+    ]
+   },
+   {
+    "kind": "fm",
+    "f": [
+     1175,
+     1175
+    ],
+    "ratio": 3.5,
+    "index": [
+     2,
+     0.2
+    ],
+    "at": 0.14,
+    "dur": 0.46,
+    "env": [
+     0.002,
+     0.44
+    ]
+   }
+  ]
+ },
+ "coin": {
+  "event": "reward.coin",
+  "what": "two rising square notes, the arcade coin",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon"
+  ],
+  "seconds": 0.3,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "square",
+    "f": [
+     988,
+     988
+    ],
+    "dur": 0.07,
+    "env": [
+     0.001,
+     0.07,
+     0.03
+    ]
+   },
+   {
+    "kind": "tone",
+    "wave": "square",
+    "f": [
+     1319,
+     1319
+    ],
+    "at": 0.07,
+    "dur": 0.23,
+    "env": [
+     0.001,
+     0.22
+    ]
+   }
+  ]
+ },
+ "coin_bell": {
+  "event": "reward.coin",
+  "what": "a small bright bell, two partials",
+  "things": [],
+  "looks": [
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.4,
+  "layers": [
+   {
+    "kind": "fm",
+    "f": [
+     1568,
+     1568
+    ],
+    "ratio": 2.76,
+    "index": [
+     3,
+     0.3
+    ],
+    "env": [
+     0.001,
+     0.38
+    ]
+   },
+   {
+    "kind": "fm",
+    "f": [
+     2093,
+     2093
+    ],
+    "ratio": 2.76,
+    "index": [
+     2,
+     0.2
+    ],
+    "at": 0.06,
+    "dur": 0.34,
+    "env": [
+     0.001,
+     0.32
+    ],
+    "amp": 0.7
+   }
+  ]
+ },
+ "cash_register": {
+  "event": "reward.coin",
+  "what": "a drawer knock then two bell rings",
+  "things": [
+   "cash",
+   "register",
+   "purchase",
+   "sale"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.5,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     1500,
+     900,
+     2
+    ],
+    "dur": 0.06,
+    "env": [
+     0.001,
+     0.05
+    ],
+    "amp": 0.5
+   },
+   {
+    "kind": "fm",
+    "f": [
+     2093,
+     2093
+    ],
+    "ratio": 3.01,
+    "index": [
+     2.5,
+     0.2
+    ],
+    "env": [
+     0.001,
+     0.4
+    ]
+   },
+   {
+    "kind": "fm",
+    "f": [
+     2637,
+     2637
+    ],
+    "ratio": 3.01,
+    "index": [
+     2.5,
+     0.2
+    ],
+    "at": 0.09,
+    "dur": 0.41,
+    "env": [
+     0.001,
+     0.38
+    ],
+    "amp": 0.8
+   }
+  ]
+ },
+ "gem": {
+  "event": "reward.gem",
+  "what": "four bell notes climbing",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.52,
+  "layers": [
+   {
+    "kind": "fm",
+    "f": [
+     1047,
+     1047
+    ],
+    "ratio": 2,
+    "index": [
+     2.5,
+     0.2
+    ],
+    "at": 0.0,
+    "dur": 0.28,
+    "env": [
+     0.001,
+     0.26
+    ],
+    "amp": 0.5
+   },
+   {
+    "kind": "fm",
+    "f": [
+     1319,
+     1319
+    ],
+    "ratio": 2,
+    "index": [
+     2.5,
+     0.2
+    ],
+    "at": 0.07,
+    "dur": 0.28,
+    "env": [
+     0.001,
+     0.26
+    ],
+    "amp": 0.5
+   },
+   {
+    "kind": "fm",
+    "f": [
+     1568,
+     1568
+    ],
+    "ratio": 2,
+    "index": [
+     2.5,
+     0.2
+    ],
+    "at": 0.14,
+    "dur": 0.28,
+    "env": [
+     0.001,
+     0.26
+    ],
+    "amp": 0.5
+   },
+   {
+    "kind": "fm",
+    "f": [
+     2093,
+     2093
+    ],
+    "ratio": 2,
+    "index": [
+     2.5,
+     0.2
+    ],
+    "at": 0.21000000000000002,
+    "dur": 0.28,
+    "env": [
+     0.001,
+     0.26
+    ],
+    "amp": 0.5
+   }
+  ]
+ },
+ "powerup": {
+  "event": "reward.powerup",
+  "what": "a six-note square arpeggio up",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon"
+  ],
+  "seconds": 0.62,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "square",
+    "notes": [
+     [
+      262,
+      0.07
+     ],
+     [
+      330,
+      0.07
+     ],
+     [
+      392,
+      0.07
+     ],
+     [
+      523,
+      0.07
+     ],
+     [
+      659,
+      0.07
+     ],
+     [
+      784,
+      0.27
+     ]
+    ],
+    "env": [
+     0.002,
+     0.3,
+     0.32
+    ],
+    "duty": 0.25
+   }
+  ]
+ },
+ "powerup_sweep": {
+  "event": "reward.powerup",
+  "what": "a rising buzzy sweep",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.5,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "saw",
+    "f": [
+     200,
+     1400
+    ],
+    "vib": [
+     14,
+     0.6
+    ],
+    "env": [
+     0.01,
+     0.25,
+     0.25
+    ],
+    "amp": 0.5
+   }
+  ]
+ },
+ "pop": {
+  "event": "reward.pop",
+  "what": "a quick rising pop",
+  "things": [
+   "pop",
+   "bubble",
+   "balloon"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.12,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     300,
+     1100
+    ],
+    "dur": 0.09,
+    "env": [
+     0.001,
+     0.09
+    ]
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "hp",
+     2000,
+     4000,
+     1
+    ],
+    "dur": 0.02,
+    "env": [
+     0.0005,
+     0.02
+    ],
+    "amp": 0.3
+   }
+  ]
+ },
+ "bubble": {
+  "event": "liquid.bubble",
+  "what": "one rising bubble",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.14,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     350,
+     950
+    ],
+    "env": [
+     0.004,
+     0.13
+    ],
+    "amp": 0.8
+   }
+  ]
+ },
+ "sparkle": {
+  "event": "magic.cast",
+  "what": "six scattered high bell blips",
+  "things": [
+   "sparkle",
+   "twinkle",
+   "glitter",
+   "shine"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.7,
+  "layers": [
+   {
+    "kind": "fm",
+    "f": [
+     2637,
+     2637
+    ],
+    "ratio": 1.5,
+    "index": [
+     1.5,
+     0.1
+    ],
+    "at": 0,
+    "dur": 0.18,
+    "env": [
+     0.001,
+     0.17
+    ],
+    "amp": 0.4
+   },
+   {
+    "kind": "fm",
+    "f": [
+     3136,
+     3136
+    ],
+    "ratio": 1.5,
+    "index": [
+     1.5,
+     0.1
+    ],
+    "at": 0.08,
+    "dur": 0.18,
+    "env": [
+     0.001,
+     0.17
+    ],
+    "amp": 0.4
+   },
+   {
+    "kind": "fm",
+    "f": [
+     2349,
+     2349
+    ],
+    "ratio": 1.5,
+    "index": [
+     1.5,
+     0.1
+    ],
+    "at": 0.17,
+    "dur": 0.18,
+    "env": [
+     0.001,
+     0.17
+    ],
+    "amp": 0.4
+   },
+   {
+    "kind": "fm",
+    "f": [
+     3520,
+     3520
+    ],
+    "ratio": 1.5,
+    "index": [
+     1.5,
+     0.1
+    ],
+    "at": 0.25,
+    "dur": 0.18,
+    "env": [
+     0.001,
+     0.17
+    ],
+    "amp": 0.4
+   },
+   {
+    "kind": "fm",
+    "f": [
+     2794,
+     2794
+    ],
+    "ratio": 1.5,
+    "index": [
+     1.5,
+     0.1
+    ],
+    "at": 0.36,
+    "dur": 0.18,
+    "env": [
+     0.001,
+     0.17
+    ],
+    "amp": 0.4
+   },
+   {
+    "kind": "fm",
+    "f": [
+     3951,
+     3951
+    ],
+    "ratio": 1.5,
+    "index": [
+     1.5,
+     0.1
+    ],
+    "at": 0.47,
+    "dur": 0.18,
+    "env": [
+     0.001,
+     0.17
+    ],
+    "amp": 0.4
+   }
+  ]
+ },
+ "confetti_pop": {
+  "event": "reward.celebrate",
+  "what": "a pop, then paper flutter",
+  "things": [
+   "confetti",
+   "party"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.5,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "hp",
+     1800,
+     3500,
+     0.8
+    ],
+    "dur": 0.03,
+    "env": [
+     0.0003,
+     0.025
+    ]
+   },
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     700,
+     1400
+    ],
+    "dur": 0.04,
+    "env": [
+     0.001,
+     0.04
+    ],
+    "amp": 0.4
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     4000,
+     2500,
+     1.2
+    ],
+    "at": 0.03,
+    "dur": 0.45,
+    "env": [
+     0.01,
+     0.4
+    ],
+    "amp": 0.35
+   }
+  ]
+ },
+ "level_up": {
+  "event": "jingle.win",
+  "what": "four rising notes ending on a bell",
+  "things": [
+   "levelup"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.75,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "triangle",
+    "notes": [
+     [
+      523,
+      0.1
+     ],
+     [
+      659,
+      0.1
+     ],
+     [
+      784,
+      0.1
+     ],
+     [
+      1047,
+      0.45
+     ]
+    ],
+    "env": [
+     0.003,
+     0.4,
+     0.32
+    ]
+   },
+   {
+    "kind": "fm",
+    "f": [
+     2093,
+     2093
+    ],
+    "ratio": 2,
+    "index": [
+     2,
+     0.2
+    ],
+    "at": 0.3,
+    "dur": 0.45,
+    "env": [
+     0.002,
+     0.42
+    ],
+    "amp": 0.3
+   }
+  ]
+ },
+ "win_jingle": {
+  "event": "jingle.win",
+  "what": "a six-note fanfare with bass",
+  "things": [
+   "fanfare"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon"
+  ],
+  "seconds": 1.3,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "square",
+    "notes": [
+     [
+      523,
+      0.12
+     ],
+     [
+      523,
+      0.12
+     ],
+     [
+      523,
+      0.12
+     ],
+     [
+      659,
+      0.2
+     ],
+     [
+      784,
+      0.12
+     ],
+     [
+      1047,
+      0.6
+     ]
+    ],
+    "env": [
+     0.003,
+     0.5,
+     0.75
+    ],
+    "duty": 0.25,
+    "amp": 0.5
+   },
+   {
+    "kind": "tone",
+    "wave": "triangle",
+    "notes": [
+     [
+      131,
+      0.36
+     ],
+     [
+      165,
+      0.2
+     ],
+     [
+      196,
+      0.12
+     ],
+     [
+      262,
+      0.6
+     ]
+    ],
+    "env": [
+     0.003,
+     0.5,
+     0.75
+    ],
+    "amp": 0.45
+   }
+  ]
+ },
+ "lose_jingle": {
+  "event": "jingle.lose",
+  "what": "four falling notes and a low drop",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.9,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "triangle",
+    "notes": [
+     [
+      392,
+      0.18
+     ],
+     [
+      370,
+      0.18
+     ],
+     [
+      349,
+      0.18
+     ],
+     [
+      330,
+      0.36
+     ]
+    ],
+    "env": [
+     0.005,
+     0.3,
+     0.56
+    ],
+    "amp": 0.6
+   },
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     98,
+     82
+    ],
+    "at": 0.54,
+    "dur": 0.36,
+    "env": [
+     0.01,
+     0.34
+    ],
+    "amp": 0.4
+   }
+  ]
+ },
+ "jump": {
+  "event": "move.jump",
+  "what": "a soft rising whoop",
+  "things": [],
+  "looks": [
+   "cartoon"
+  ],
+  "seconds": 0.2,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     280,
+     720
+    ],
+    "env": [
+     0.004,
+     0.19
+    ],
+    "amp": 0.8
+   },
+   {
+    "kind": "tone",
+    "wave": "triangle",
+    "f": [
+     560,
+     1440
+    ],
+    "env": [
+     0.004,
+     0.16
+    ],
+    "amp": 0.4
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "hp",
+     2500,
+     4500,
+     0.9
+    ],
+    "dur": 0.05,
+    "env": [
+     0.002,
+     0.045
+    ],
+    "amp": 0.25
+   }
+  ]
+ },
+ "jump_retro": {
+  "event": "move.jump",
+  "what": "a rising square chirp",
+  "things": [],
+  "looks": [
+   "pixel"
+  ],
+  "seconds": 0.18,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "square",
+    "f": [
+     220,
+     880
+    ],
+    "env": [
+     0.002,
+     0.12,
+     0.05
+    ]
+   }
+  ]
+ },
+ "land": {
+  "event": "move.land",
+  "what": "a low thud with dust",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.18,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     130,
+     55
+    ],
+    "env": [
+     0.002,
+     0.16
+    ],
+    "amp": 0.9
+   },
+   {
+    "kind": "noise",
+    "color": "brown",
+    "filter": [
+     "lp",
+     900,
+     300,
+     0.8
+    ],
+    "dur": 0.1,
+    "env": [
+     0.001,
+     0.09
+    ],
+    "amp": 0.6
+   },
+   {
+    "kind": "noise",
+    "color": "pink",
+    "filter": [
+     "bp",
+     1800,
+     700,
+     1.0
+    ],
+    "dur": 0.08,
+    "env": [
+     0.0005,
+     0.07
+    ],
+    "amp": 0.9
+   }
+  ]
+ },
+ "body_fall": {
+  "event": "move.land",
+  "what": "a heavy body thump",
+  "things": [
+   "body",
+   "thud",
+   "fall"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.34,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     95,
+     38
+    ],
+    "env": [
+     0.002,
+     0.3
+    ]
+   },
+   {
+    "kind": "noise",
+    "color": "brown",
+    "filter": [
+     "lp",
+     700,
+     180,
+     0.8
+    ],
+    "env": [
+     0.001,
+     0.25
+    ],
+    "amp": 0.9
+   },
+   {
+    "kind": "noise",
+    "color": "pink",
+    "filter": [
+     "bp",
+     1400,
+     600,
+     1
+    ],
+    "dur": 0.05,
+    "env": [
+     0.0005,
+     0.04
+    ],
+    "amp": 0.4
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     2200,
+     800,
+     1.0
+    ],
+    "dur": 0.08,
+    "env": [
+     0.0005,
+     0.07
+    ],
+    "amp": 0.7
+   }
+  ]
+ },
+ "footstep": {
+  "event": "move.footstep",
+  "what": "a soft dull step",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.07,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "pink",
+    "filter": [
+     "bp",
+     700,
+     400,
+     1.2
+    ],
+    "env": [
+     0.001,
+     0.06
+    ]
+   },
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     110,
+     70
+    ],
+    "dur": 0.04,
+    "env": [
+     0.001,
+     0.04
+    ],
+    "amp": 0.4
+   }
+  ]
+ },
+ "whoosh": {
+  "event": "move.whoosh",
+  "what": "air passing, up then down",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.35,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     500,
+     2600,
+     1.5
+    ],
+    "dur": 0.2,
+    "env": [
+     0.1,
+     0.1
+    ]
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     2600,
+     700,
+     1.5
+    ],
+    "at": 0.15,
+    "dur": 0.2,
+    "env": [
+     0.02,
+     0.18
+    ]
+   }
+  ]
+ },
+ "dash": {
+  "event": "move.whoosh",
+  "what": "a short bright rush",
+  "things": [
+   "dash",
+   "boost"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.22,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "hp",
+     1500,
+     4000,
+     0.9
+    ],
+    "env": [
+     0.01,
+     0.2
+    ]
+   },
+   {
+    "kind": "tone",
+    "wave": "saw",
+    "f": [
+     900,
+     300
+    ],
+    "env": [
+     0.005,
+     0.12
+    ],
+    "amp": 0.25
+   }
+  ]
+ },
+ "fall_whistle": {
+  "event": "move.fall",
+  "what": "a long falling whistle",
+  "things": [
+   "whistle",
+   "slide"
+  ],
+  "looks": [
+   "cartoon",
+   "pixel"
+  ],
+  "seconds": 0.9,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     1500,
+     280
+    ],
+    "vib": [
+     9,
+     0.25
+    ],
+    "env": [
+     0.02,
+     0.3,
+     0.6
+    ],
+    "amp": 0.6
+   }
+  ]
+ },
+ "slide_whistle_up": {
+  "event": "move.jump",
+  "what": "a rising slide whistle",
+  "things": [
+   "whistle",
+   "slide"
+  ],
+  "looks": [
+   "cartoon"
+  ],
+  "seconds": 0.5,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     350,
+     1500
+    ],
+    "vib": [
+     7,
+     0.2
+    ],
+    "env": [
+     0.02,
+     0.15,
+     0.35
+    ],
+    "amp": 0.6
+   }
+  ]
+ },
+ "slip": {
+  "event": "move.whoosh",
+  "what": "a wobbling upward zip",
+  "things": [
+   "slip",
+   "zip"
+  ],
+  "looks": [
+   "cartoon"
+  ],
+  "seconds": 0.4,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     500,
+     1600
+    ],
+    "vib": [
+     18,
+     1.2
+    ],
+    "env": [
+     0.01,
+     0.18,
+     0.22
+    ],
+    "amp": 0.6
+   }
+  ]
+ },
+ "boing": {
+  "event": "object.spring",
+  "what": "a springy wobble dying away",
+  "things": [
+   "boing",
+   "spring",
+   "bounce"
+  ],
+  "looks": [
+   "cartoon"
+  ],
+  "seconds": 0.5,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     190,
+     150
+    ],
+    "vib": [
+     22,
+     4
+    ],
+    "env": [
+     0.003,
+     0.48
+    ],
+    "amp": 0.8
+   },
+   {
+    "kind": "tone",
+    "wave": "triangle",
+    "f": [
+     380,
+     300
+    ],
+    "vib": [
+     22,
+     4
+    ],
+    "env": [
+     0.003,
+     0.3
+    ],
+    "amp": 0.3
+   },
+   {
+    "kind": "tone",
+    "wave": "saw",
+    "f": [
+     380,
+     300
+    ],
+    "vib": [
+     22,
+     4
+    ],
+    "env": [
+     0.003,
+     0.25
+    ],
+    "amp": 0.25
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     1800,
+     900,
+     1.5
+    ],
+    "dur": 0.03,
+    "env": [
+     0.0005,
+     0.025
+    ],
+    "amp": 0.4
+   }
+  ]
+ },
+ "hit": {
+  "event": "impact.generic",
+  "what": "a short punchy hit",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.14,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "lp",
+     3500,
+     600,
+     0.8
+    ],
+    "dur": 0.1,
+    "env": [
+     0.001,
+     0.09
+    ],
+    "amp": 0.9
+   },
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     200,
+     60
+    ],
+    "env": [
+     0.001,
+     0.12
+    ],
+    "amp": 0.8
+   }
+  ]
+ },
+ "hit_heavy": {
+  "event": "impact.generic",
+  "what": "a deep heavy impact",
+  "things": [
+   "heavy",
+   "thump"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.3,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "brown",
+    "filter": [
+     "lp",
+     1800,
+     200,
+     0.8
+    ],
+    "env": [
+     0.001,
+     0.22
+    ]
+   },
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     110,
+     38
+    ],
+    "env": [
+     0.002,
+     0.28
+    ]
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "lp",
+     4000,
+     700,
+     0.8
+    ],
+    "dur": 0.08,
+    "env": [
+     0.0005,
+     0.07
+    ],
+    "amp": 0.8
+   }
+  ]
+ },
+ "laser": {
+  "event": "ranged.laser",
+  "what": "a falling zap",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon"
+  ],
+  "seconds": 0.22,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "saw",
+    "f": [
+     1900,
+     220
+    ],
+    "env": [
+     0.002,
+     0.18,
+     0.02
+    ],
+    "amp": 0.6
+   },
+   {
+    "kind": "tone",
+    "wave": "square",
+    "f": [
+     3800,
+     440
+    ],
+    "env": [
+     0.002,
+     0.15
+    ],
+    "amp": 0.2
+   }
+  ]
+ },
+ "explosion": {
+  "event": "destroy.explosion",
+  "what": "a crack, then a long low rumble",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 1.0,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     3000,
+     500,
+     0.7
+    ],
+    "dur": 0.15,
+    "env": [
+     0.001,
+     0.12
+    ],
+    "amp": 0.9
+   },
+   {
+    "kind": "noise",
+    "color": "brown",
+    "filter": [
+     "lp",
+     2600,
+     90,
+     0.7
+    ],
+    "env": [
+     0.003,
+     0.9
+    ]
+   },
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     75,
+     28
+    ],
+    "env": [
+     0.004,
+     0.7
+    ],
+    "amp": 0.9
+   }
+  ]
+ },
+ "magic_cast": {
+  "event": "magic.cast",
+  "what": "a rising shimmer",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.6,
+  "layers": [
+   {
+    "kind": "fm",
+    "f": [
+     440,
+     880
+    ],
+    "ratio": 1.5,
+    "index": [
+     4,
+     0.5
+    ],
+    "env": [
+     0.05,
+     0.5
+    ]
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     3000,
+     6000,
+     3
+    ],
+    "env": [
+     0.1,
+     0.4
+    ],
+    "amp": 0.2
+   }
+  ]
+ },
+ "teleport": {
+  "event": "magic.teleport",
+  "what": "a fast rising warble",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.5,
+  "layers": [
+   {
+    "kind": "fm",
+    "f": [
+     300,
+     1800
+    ],
+    "ratio": 1.01,
+    "index": [
+     6,
+     1
+    ],
+    "env": [
+     0.02,
+     0.3,
+     0.18
+    ]
+   }
+  ]
+ },
+ "whip_crack": {
+  "event": "move.whoosh",
+  "what": "a swish, then a sharp crack",
+  "things": [
+   "whip",
+   "crack"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.3,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     600,
+     3500,
+     1.2
+    ],
+    "dur": 0.16,
+    "env": [
+     0.1,
+     0.06
+    ],
+    "amp": 0.5
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "hp",
+     2500,
+     2500,
+     0.8
+    ],
+    "at": 0.16,
+    "dur": 0.05,
+    "env": [
+     0.0003,
+     0.035
+    ],
+    "amp": 1.5
+   },
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     1800,
+     400
+    ],
+    "at": 0.16,
+    "dur": 0.03,
+    "env": [
+     0.0005,
+     0.03
+    ],
+    "amp": 0.5
+   }
+  ]
+ },
+ "hurt": {
+  "event": "life.hurt",
+  "what": "a falling wobbly square",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon"
+  ],
+  "seconds": 0.22,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "square",
+    "f": [
+     460,
+     190
+    ],
+    "vib": [
+     28,
+     0.8
+    ],
+    "env": [
+     0.002,
+     0.16,
+     0.04
+    ],
+    "amp": 0.5
+   }
+  ]
+ },
+ "heartbeat": {
+  "event": "life.heartbeat",
+  "what": "lub-dub, loops at 70 a minute",
+  "things": [
+   "heartbeat",
+   "pulse",
+   "health",
+   "low"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.89,
+  "loop": true,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     70,
+     45
+    ],
+    "dur": 0.12,
+    "env": [
+     0.004,
+     0.11
+    ]
+   },
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     60,
+     40
+    ],
+    "at": 0.22,
+    "dur": 0.14,
+    "env": [
+     0.004,
+     0.13
+    ],
+    "amp": 0.8
+   }
+  ]
+ },
+ "alarm": {
+  "event": "ambience.alarm",
+  "what": "two alternating tones, loops",
+  "things": [
+   "alarm",
+   "warning",
+   "siren"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.83,
+  "loop": true,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "square",
+    "notes": [
+     [
+      880,
+      0.2
+     ],
+     [
+      660,
+      0.2
+     ],
+     [
+      880,
+      0.2
+     ],
+     [
+      660,
+      0.23
+     ]
+    ],
+    "env": "flat",
+    "amp": 0.4
+   }
+  ]
+ },
+ "countdown_beep": {
+  "event": "ui.timer",
+  "what": "one short beep",
+  "things": [
+   "countdown",
+   "beep"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.14,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     880,
+     880
+    ],
+    "env": [
+     0.003,
+     0.04,
+     0.1
+    ]
+   }
+  ]
+ },
+ "countdown_go": {
+  "event": "ui.timer",
+  "what": "one long higher beep",
+  "things": [
+   "countdown",
+   "go",
+   "start"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.45,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     1320,
+     1320
+    ],
+    "env": [
+     0.003,
+     0.15,
+     0.3
+    ]
+   },
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     1980,
+     1980
+    ],
+    "env": [
+     0.003,
+     0.15,
+     0.3
+    ],
+    "amp": 0.3
+   }
+  ]
+ },
+ "timer_tick": {
+  "event": "ui.timer",
+  "what": "one clock tick",
+  "things": [
+   "tick",
+   "clock"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.045,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     2200,
+     1800
+    ],
+    "env": [
+     0.0005,
+     0.035
+    ]
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "hp",
+     3000,
+     3000,
+     0.8
+    ],
+    "dur": 0.01,
+    "env": [
+     0.0003,
+     0.008
+    ],
+    "amp": 0.4
+   }
+  ]
+ },
+ "time_up": {
+  "event": "ui.timer",
+  "what": "three falling beeps",
+  "things": [
+   "time",
+   "hurry",
+   "warning"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.6,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "square",
+    "f": [
+     740,
+     740
+    ],
+    "at": 0,
+    "dur": 0.16,
+    "env": [
+     0.003,
+     0.05,
+     0.1
+    ],
+    "amp": 0.5
+   },
+   {
+    "kind": "tone",
+    "wave": "square",
+    "f": [
+     622,
+     622
+    ],
+    "at": 0.2,
+    "dur": 0.16,
+    "env": [
+     0.003,
+     0.05,
+     0.1
+    ],
+    "amp": 0.5
+   },
+   {
+    "kind": "tone",
+    "wave": "square",
+    "f": [
+     494,
+     494
+    ],
+    "at": 0.4,
+    "dur": 0.16,
+    "env": [
+     0.003,
+     0.05,
+     0.1
+    ],
+    "amp": 0.5
+   }
+  ]
+ },
+ "tire_screech": {
+  "event": "vehicle.brake",
+  "what": "a narrow squeal that dies away",
+  "things": [
+   "tire",
+   "tyre",
+   "screech",
+   "skid",
+   "brake"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.8,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     1700,
+     1500,
+     9
+    ],
+    "env": [
+     0.03,
+     0.25,
+     0.5
+    ]
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     2900,
+     2500,
+     7
+    ],
+    "env": [
+     0.03,
+     0.25,
+     0.5
+    ],
+    "amp": 0.5
+   },
+   {
+    "kind": "tone",
+    "wave": "saw",
+    "f": [
+     1250,
+     1050
+    ],
+    "vib": [
+     31,
+     0.7
+    ],
+    "env": [
+     0.03,
+     0.25,
+     0.5
+    ],
+    "amp": 0.25
+   }
+  ]
+ },
+ "tire_drift_loop": {
+  "event": "vehicle.brake",
+  "what": "a held tyre squeal, loops while drifting",
+  "things": [
+   "tire",
+   "tyre",
+   "drift",
+   "skid",
+   "screech"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 1.0,
+  "loop": true,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     1700,
+     1700,
+     9
+    ],
+    "env": "flat",
+    "am": [
+     5,
+     0.3
+    ]
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     2700,
+     2700,
+     7
+    ],
+    "env": "flat",
+    "amp": 0.5,
+    "am": [
+     7,
+     0.3
+    ]
+   },
+   {
+    "kind": "tone",
+    "wave": "saw",
+    "f": [
+     1150,
+     1150
+    ],
+    "vib": [
+     31,
+     0.7
+    ],
+    "env": "flat",
+    "amp": 0.2
+   }
+  ]
+ },
+ "ball_bounce": {
+  "event": "impact.ball",
+  "what": "a small rubber ball bounce",
+  "things": [
+   "ball",
+   "bounce"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.16,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     230,
+     95
+    ],
+    "env": [
+     0.001,
+     0.12
+    ]
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     1200,
+     500,
+     1.5
+    ],
+    "dur": 0.03,
+    "env": [
+     0.0005,
+     0.025
+    ],
+    "amp": 0.6
+   }
+  ]
+ },
+ "basketball_bounce": {
+  "event": "impact.ball",
+  "what": "a heavy ball on a hard floor, with a ring",
+  "things": [
+   "basketball",
+   "ball",
+   "bounce",
+   "dribble"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.3,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     160,
+     72
+    ],
+    "env": [
+     0.001,
+     0.14
+    ]
+   },
+   {
+    "kind": "noise",
+    "color": "pink",
+    "filter": [
+     "bp",
+     900,
+     350,
+     1.2
+    ],
+    "dur": 0.05,
+    "env": [
+     0.0005,
+     0.04
+    ],
+    "amp": 0.7
+   },
+   {
+    "kind": "fm",
+    "f": [
+     310,
+     300
+    ],
+    "ratio": 1.41,
+    "index": [
+     1.5,
+     0.1
+    ],
+    "dur": 0.25,
+    "env": [
+     0.002,
+     0.22
+    ],
+    "amp": 0.25
+   }
+  ]
+ },
+ "ball_kick": {
+  "event": "impact.ball",
+  "what": "a boot on a ball",
+  "things": [
+   "football",
+   "soccer",
+   "ball",
+   "kick"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.2,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     150,
+     48
+    ],
+    "env": [
+     0.001,
+     0.14
+    ]
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "lp",
+     4000,
+     700,
+     0.8
+    ],
+    "dur": 0.06,
+    "env": [
+     0.0005,
+     0.05
+    ],
+    "amp": 0.8
+   }
+  ]
+ },
+ "net_swish": {
+  "event": "impact.ball",
+  "what": "a ball through a net",
+  "things": [
+   "net",
+   "swish",
+   "basketball",
+   "goal"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.3,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "hp",
+     3500,
+     1400,
+     0.9
+    ],
+    "env": [
+     0.05,
+     0.24
+    ]
+   },
+   {
+    "kind": "noise",
+    "color": "pink",
+    "filter": [
+     "bp",
+     900,
+     500,
+     1
+    ],
+    "at": 0.08,
+    "dur": 0.2,
+    "env": [
+     0.03,
+     0.15
+    ],
+    "amp": 0.4
+   }
+  ]
+ },
+ "insect_buzz_loop": {
+  "event": "creature.insect",
+  "what": "a steady wing buzz, loops",
+  "things": [
+   "insect",
+   "bee",
+   "fly",
+   "buzz",
+   "swarm",
+   "mosquito"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.71,
+  "loop": true,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "saw",
+    "f": [
+     185,
+     185
+    ],
+    "am": [
+     31,
+     0.85
+    ],
+    "env": "flat",
+    "amp": 0.5
+   },
+   {
+    "kind": "tone",
+    "wave": "saw",
+    "f": [
+     370,
+     372
+    ],
+    "am": [
+     31,
+     0.85
+    ],
+    "env": "flat",
+    "amp": 0.25
+   },
+   {
+    "kind": "noise",
+    "color": "pink",
+    "filter": [
+     "bp",
+     1800,
+     1800,
+     2
+    ],
+    "am": [
+     31,
+     0.9
+    ],
+    "env": "flat",
+    "amp": 0.3
+   }
+  ]
+ },
+ "wing_flutter": {
+  "event": "creature.insect",
+  "what": "a short soft flutter",
+  "things": [
+   "wing",
+   "flutter",
+   "moth",
+   "butterfly",
+   "bird"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.4,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "pink",
+    "filter": [
+     "lp",
+     1200,
+     700,
+     0.8
+    ],
+    "am": [
+     24,
+     0.95
+    ],
+    "env": [
+     0.02,
+     0.3,
+     0.08
+    ]
+   }
+  ]
+ },
+ "referee_whistle": {
+  "event": "object.whistle",
+  "what": "a trilled pea whistle",
+  "things": [
+   "whistle",
+   "referee"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.55,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     2850,
+     2850
+    ],
+    "am": [
+     38,
+     0.45
+    ],
+    "env": [
+     0.01,
+     0.08,
+     0.45
+    ],
+    "amp": 0.6
+   },
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     3020,
+     3020
+    ],
+    "am": [
+     38,
+     0.45
+    ],
+    "env": [
+     0.01,
+     0.08,
+     0.45
+    ],
+    "amp": 0.4
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     2900,
+     2900,
+     6
+    ],
+    "env": [
+     0.01,
+     0.08,
+     0.45
+    ],
+    "amp": 0.35
+   }
+  ]
+ },
+ "gear_ratchet": {
+  "event": "object.tool",
+  "what": "eight quick metal clicks",
+  "things": [
+   "gear",
+   "ratchet",
+   "clockwork",
+   "crank",
+   "winding"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.45,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     2200,
+     2200,
+     4
+    ],
+    "dur": 0.018,
+    "env": [
+     0.0005,
+     0.015
+    ],
+    "repeat": [
+     8,
+     0.05
+    ]
+   },
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     520,
+     480
+    ],
+    "dur": 0.02,
+    "env": [
+     0.0005,
+     0.018
+    ],
+    "repeat": [
+     8,
+     0.05
+    ],
+    "amp": 0.5
+   }
+  ]
+ },
+ "engine_small_loop": {
+  "event": "vehicle.car",
+  "what": "a small motor putter, loops; set the play rate to follow speed",
+  "things": [
+   "engine",
+   "motor",
+   "mower",
+   "kart",
+   "toy",
+   "small"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.625,
+  "loop": true,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "saw",
+    "f": [
+     72,
+     72
+    ],
+    "am": [
+     24,
+     0.5
+    ],
+    "env": "flat",
+    "amp": 0.6
+   },
+   {
+    "kind": "tone",
+    "wave": "square",
+    "f": [
+     144,
+     144
+    ],
+    "am": [
+     24,
+     0.5
+    ],
+    "env": "flat",
+    "amp": 0.2,
+    "duty": 0.3
+   },
+   {
+    "kind": "noise",
+    "color": "brown",
+    "filter": [
+     "lp",
+     500,
+     500,
+     0.8
+    ],
+    "am": [
+     24,
+     0.6
+    ],
+    "env": "flat",
+    "amp": 0.5
+   }
+  ]
+ },
+ "conveyor_loop": {
+  "event": "ambience.machine",
+  "what": "a low belt hum with ticking rollers, loops",
+  "things": [
+   "conveyor",
+   "belt",
+   "factory"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 1.0,
+  "loop": true,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "brown",
+    "filter": [
+     "lp",
+     350,
+     350,
+     0.8
+    ],
+    "env": "flat",
+    "amp": 0.8
+   },
+   {
+    "kind": "tone",
+    "wave": "saw",
+    "f": [
+     55,
+     55
+    ],
+    "env": "flat",
+    "amp": 0.3
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     1500,
+     1500,
+     3
+    ],
+    "dur": 0.02,
+    "env": [
+     0.0005,
+     0.015
+    ],
+    "repeat": [
+     5,
+     0.2
+    ],
+    "amp": 0.3
+   }
+  ]
+ },
+ "wind_gust": {
+  "event": "ambience.wind",
+  "what": "one gust rising and falling",
+  "things": [
+   "gust",
+   "updraft"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 1.4,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "pink",
+    "filter": [
+     "bp",
+     300,
+     900,
+     1.6
+    ],
+    "env": [
+     0.5,
+     0.85
+    ]
+   }
+  ]
+ },
+ "wind_loop": {
+  "event": "ambience.wind",
+  "what": "steady wind with a slow swell, loops",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 3.0,
+  "loop": true,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "pink",
+    "filter": [
+     "bp",
+     500,
+     700,
+     1.4
+    ],
+    "am": [
+     0.3333,
+     0.5
+    ],
+    "env": "flat"
+   }
+  ]
+ },
+ "rain_loop": {
+  "event": "ambience.rain",
+  "what": "steady rain, loops",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 2.0,
+  "loop": true,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "hp",
+     2500,
+     2500,
+     0.7
+    ],
+    "env": "flat",
+    "amp": 0.5
+   },
+   {
+    "kind": "noise",
+    "color": "pink",
+    "filter": [
+     "bp",
+     800,
+     800,
+     1
+    ],
+    "env": "flat",
+    "amp": 0.4
+   }
+  ]
+ },
+ "splash": {
+  "event": "liquid.splash",
+  "what": "a small splash",
+  "things": [],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.4,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     900,
+     2200,
+     0.8
+    ],
+    "env": [
+     0.004,
+     0.36
+    ]
+   },
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     300,
+     600
+    ],
+    "dur": 0.06,
+    "env": [
+     0.002,
+     0.05
+    ],
+    "amp": 0.3
+   }
+  ]
+ },
+ "water_drip": {
+  "event": "liquid.splash",
+  "what": "one drop into water",
+  "things": [
+   "drip",
+   "drop",
+   "droplet"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.12,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     900,
+     1700
+    ],
+    "dur": 0.05,
+    "env": [
+     0.001,
+     0.05
+    ]
+   },
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     1500,
+     2300
+    ],
+    "at": 0.05,
+    "dur": 0.06,
+    "env": [
+     0.001,
+     0.05
+    ],
+    "amp": 0.5
+   }
+  ]
+ },
+ "pen_scratch": {
+  "event": "object.paper",
+  "what": "a pen stroke on paper",
+  "things": [
+   "pen",
+   "pencil",
+   "scratch",
+   "draw",
+   "brush",
+   "ink"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.35,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     3200,
+     3800,
+     2.5
+    ],
+    "am": [
+     47,
+     0.8
+    ],
+    "env": [
+     0.02,
+     0.2,
+     0.12
+    ]
+   }
+  ]
+ },
+ "sizzle_loop": {
+  "event": "object.cooking",
+  "what": "frying with small crackles, loops",
+  "things": [
+   "sizzle",
+   "fry",
+   "cooking"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 1.2,
+  "loop": true,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "hp",
+     4000,
+     4000,
+     0.8
+    ],
+    "am": [
+     13.3333,
+     0.4
+    ],
+    "env": "flat",
+    "amp": 0.6
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     2500,
+     2500,
+     5
+    ],
+    "dur": 0.008,
+    "env": [
+     0.0003,
+     0.006
+    ],
+    "repeat": [
+     22,
+     0.053
+    ],
+    "amp": 0.8
+   }
+  ]
+ },
+ "sand_pour": {
+  "event": "impact.soft",
+  "what": "sand running out",
+  "things": [
+   "sand",
+   "pour",
+   "grain"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.9,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     2600,
+     1800,
+     0.9
+    ],
+    "env": [
+     0.02,
+     0.5,
+     0.3
+    ]
+   }
+  ]
+ },
+ "camera_shutter": {
+  "event": "ui.click",
+  "what": "two mechanical clicks",
+  "things": [
+   "camera",
+   "shutter",
+   "photo"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.12,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     3000,
+     2000,
+     2
+    ],
+    "dur": 0.012,
+    "env": [
+     0.0003,
+     0.01
+    ]
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     3000,
+     2000,
+     2
+    ],
+    "at": 0.06,
+    "dur": 0.012,
+    "env": [
+     0.0003,
+     0.01
+    ]
+   },
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     2500,
+     2000
+    ],
+    "at": 0.06,
+    "dur": 0.01,
+    "env": [
+     0.0003,
+     0.01
+    ],
+    "amp": 0.3
+   }
+  ]
+ },
+ "alert_ping": {
+  "event": "ui.alert",
+  "what": "two quick high pings: look out",
+  "things": [
+   "alert",
+   "warning",
+   "danger",
+   "incoming"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.34,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "triangle",
+    "f": [
+     1320,
+     1320
+    ],
+    "dur": 0.12,
+    "env": [
+     0.002,
+     0.1
+    ],
+    "amp": 0.7,
+    "repeat": [
+     2,
+     0.17
+    ]
+   },
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     2640,
+     2640
+    ],
+    "dur": 0.12,
+    "env": [
+     0.002,
+     0.06
+    ],
+    "amp": 0.25,
+    "repeat": [
+     2,
+     0.17
+    ]
+   }
+  ]
+ },
+ "warning_rise": {
+  "event": "ui.alert",
+  "what": "a buzzy two-note rise: something is coming",
+  "things": [
+   "warning",
+   "alert",
+   "hazard",
+   "boss"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.5,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "saw",
+    "notes": [
+     [
+      392,
+      0.16
+     ],
+     [
+      587,
+      0.34
+     ]
+    ],
+    "env": [
+     0.004,
+     0.5,
+     0.2
+    ],
+    "amp": 0.45
+   },
+   {
+    "kind": "tone",
+    "wave": "square",
+    "duty": 0.3,
+    "notes": [
+     [
+      196,
+      0.16
+     ],
+     [
+      293.5,
+      0.34
+     ]
+    ],
+    "env": [
+     0.004,
+     0.5,
+     0.2
+    ],
+    "amp": 0.3
+   }
+  ]
+ },
+ "low_health_loop": {
+  "event": "life.low_health",
+  "what": "two soft low beeps a second, loops while health is low",
+  "things": [
+   "health",
+   "low",
+   "warning",
+   "danger"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 1.03,
+  "loop": true,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     523,
+     523
+    ],
+    "at": 0.05,
+    "dur": 0.1,
+    "env": [
+     0.004,
+     0.09
+    ],
+    "amp": 0.8,
+    "repeat": [
+     2,
+     0.5
+    ]
+   },
+   {
+    "kind": "tone",
+    "wave": "triangle",
+    "f": [
+     261.5,
+     261.5
+    ],
+    "at": 0.05,
+    "dur": 0.1,
+    "env": [
+     0.004,
+     0.09
+    ],
+    "amp": 0.4,
+    "repeat": [
+     2,
+     0.5
+    ]
+   }
+  ]
+ },
+ "drop_place": {
+  "event": "ui.drop",
+  "what": "a soft low thock: a piece set down",
+  "things": [
+   "drop",
+   "place",
+   "put",
+   "piece",
+   "tile",
+   "card"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.14,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     240,
+     120
+    ],
+    "env": [
+     0.001,
+     0.1
+    ],
+    "amp": 0.9
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "lp",
+     1400,
+     500,
+     0.8
+    ],
+    "dur": 0.03,
+    "env": [
+     0.0005,
+     0.025
+    ],
+    "amp": 0.35
+   }
+  ]
+ },
+ "item_pickup": {
+  "event": "reward.item",
+  "what": "a quick two-note blip up",
+  "things": [
+   "pickup",
+   "item",
+   "collect",
+   "grab"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon"
+  ],
+  "seconds": 0.2,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "square",
+    "duty": 0.25,
+    "notes": [
+     [
+      660,
+      0.07
+     ],
+     [
+      990,
+      0.13
+     ]
+    ],
+    "env": [
+     0.002,
+     0.18,
+     0.05
+    ],
+    "amp": 0.5
+   }
+  ]
+ },
+ "item_pickup_soft": {
+  "event": "reward.item",
+  "what": "a small soft bell with a rising tail",
+  "things": [
+   "pickup",
+   "item",
+   "collect",
+   "grab"
+  ],
+  "looks": [
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.32,
+  "layers": [
+   {
+    "kind": "fm",
+    "f": [
+     1175,
+     1175
+    ],
+    "ratio": 2.0,
+    "index": [
+     2.5,
+     0.1
+    ],
+    "env": [
+     0.001,
+     0.28
+    ],
+    "amp": 0.7
+   },
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     587,
+     880
+    ],
+    "dur": 0.12,
+    "env": [
+     0.003,
+     0.1
+    ],
+    "amp": 0.4
+   }
+  ]
+ },
+ "pause": {
+  "event": "ui.pause",
+  "what": "two soft notes down: paused",
+  "things": [
+   "pause",
+   "stop",
+   "menu"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.28,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "notes": [
+     [
+      659,
+      0.11
+     ],
+     [
+      440,
+      0.17
+     ]
+    ],
+    "env": [
+     0.004,
+     0.26,
+     0.08
+    ],
+    "amp": 0.7
+   }
+  ]
+ },
+ "resume": {
+  "event": "ui.pause",
+  "what": "two soft notes up: resumed",
+  "things": [
+   "resume",
+   "continue",
+   "unpause"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.28,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "notes": [
+     [
+      440,
+      0.11
+     ],
+     [
+      659,
+      0.17
+     ]
+    ],
+    "env": [
+     0.004,
+     0.26,
+     0.08
+    ],
+    "amp": 0.7
+   }
+  ]
+ },
+ "dry_fire": {
+  "event": "ranged.empty",
+  "what": "a dry double click: no ammunition",
+  "things": [
+   "empty",
+   "click",
+   "dry",
+   "ammo"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.1,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "hp",
+     2500,
+     2500,
+     0.8
+    ],
+    "dur": 0.012,
+    "env": [
+     0.0003,
+     0.01
+    ],
+    "amp": 0.8,
+    "repeat": [
+     2,
+     0.05
+    ]
+   },
+   {
+    "kind": "tone",
+    "wave": "triangle",
+    "f": [
+     900,
+     500
+    ],
+    "dur": 0.03,
+    "env": [
+     0.0005,
+     0.025
+    ],
+    "amp": 0.5,
+    "repeat": [
+     2,
+     0.05
+    ]
+   }
+  ]
+ },
+ "slide_scrape": {
+  "event": "move.slide",
+  "what": "something heavy dragged across the floor",
+  "things": [
+   "slide",
+   "drag",
+   "push",
+   "crate",
+   "box",
+   "stone"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.7,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "pink",
+    "filter": [
+     "bp",
+     900,
+     500,
+     1.2
+    ],
+    "env": [
+     0.05,
+     0.5,
+     0.25
+    ],
+    "am": [
+     17,
+     0.5
+    ],
+    "amp": 0.8
+   },
+   {
+    "kind": "noise",
+    "color": "brown",
+    "filter": [
+     "lp",
+     220,
+     180,
+     0.8
+    ],
+    "env": [
+     0.05,
+     0.5,
+     0.25
+    ],
+    "amp": 0.6
+   }
+  ]
+ },
+ "roll_loop": {
+  "event": "move.slide",
+  "what": "a low rolling rumble, loops while it rolls",
+  "things": [
+   "roll",
+   "rolling",
+   "boulder",
+   "log",
+   "barrel",
+   "ball"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 1.03,
+  "loop": true,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "brown",
+    "filter": [
+     "lp",
+     300,
+     300,
+     0.8
+    ],
+    "env": "flat",
+    "am": [
+     6,
+     0.55
+    ],
+    "amp": 0.9
+   },
+   {
+    "kind": "noise",
+    "color": "pink",
+    "filter": [
+     "bp",
+     700,
+     700,
+     2
+    ],
+    "env": "flat",
+    "am": [
+     12,
+     0.7
+    ],
+    "amp": 0.25
+   }
+  ]
+ },
+ "trap_snap": {
+  "event": "object.trap",
+  "what": "a sharp metal snap with a short ring",
+  "things": [
+   "trap",
+   "snap",
+   "spring",
+   "jaw"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.3,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "hp",
+     3000,
+     3000,
+     0.8
+    ],
+    "dur": 0.015,
+    "env": [
+     0.0003,
+     0.012
+    ],
+    "amp": 0.9
+   },
+   {
+    "kind": "fm",
+    "f": [
+     1700,
+     1500
+    ],
+    "ratio": 2.7,
+    "index": [
+     4,
+     0.2
+    ],
+    "env": [
+     0.001,
+     0.22
+    ],
+    "amp": 0.45
+   },
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     170,
+     80
+    ],
+    "dur": 0.09,
+    "env": [
+     0.001,
+     0.08
+    ],
+    "amp": 0.7
+   }
+  ]
+ },
+ "spikes_out": {
+  "event": "object.trap",
+  "what": "a fast metal slide up, then a clack",
+  "things": [
+   "spikes",
+   "spike",
+   "trap"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.26,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     1500,
+     5000,
+     3
+    ],
+    "dur": 0.1,
+    "env": [
+     0.01,
+     0.09
+    ],
+    "amp": 0.6
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "hp",
+     2500,
+     2500,
+     0.8
+    ],
+    "at": 0.1,
+    "dur": 0.015,
+    "env": [
+     0.0003,
+     0.012
+    ],
+    "amp": 0.9
+   },
+   {
+    "kind": "fm",
+    "f": [
+     1200,
+     1100
+    ],
+    "ratio": 3.3,
+    "index": [
+     3,
+     0.2
+    ],
+    "at": 0.1,
+    "dur": 0.16,
+    "env": [
+     0.001,
+     0.14
+    ],
+    "amp": 0.4
+   }
+  ]
+ },
+ "ladder_step": {
+  "event": "move.climb",
+  "what": "a hand or foot on a rung",
+  "things": [
+   "ladder",
+   "climb",
+   "rung",
+   "stairs"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.12,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "triangle",
+    "f": [
+     420,
+     360
+    ],
+    "env": [
+     0.001,
+     0.07
+    ],
+    "amp": 0.6
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "lp",
+     1200,
+     600,
+     0.8
+    ],
+    "dur": 0.03,
+    "env": [
+     0.0005,
+     0.025
+    ],
+    "amp": 0.4
+   }
+  ]
+ },
+ "spray": {
+  "event": "object.clean",
+  "what": "one squirt of a spray bottle",
+  "things": [
+   "spray",
+   "squirt",
+   "mist"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.3,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "hp",
+     4500,
+     6500,
+     0.8
+    ],
+    "env": [
+     0.015,
+     0.2,
+     0.05
+    ],
+    "amp": 0.7
+   }
+  ]
+ },
+ "sweep_stroke": {
+  "event": "object.clean",
+  "what": "one broom stroke",
+  "things": [
+   "sweep",
+   "broom",
+   "brush",
+   "scrub"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.5,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "pink",
+    "filter": [
+     "bp",
+     2600,
+     1500,
+     0.7
+    ],
+    "env": [
+     0.09,
+     0.35,
+     0.05
+    ],
+    "amp": 0.7
+   }
+  ]
+ },
+ "knife_chop": {
+  "event": "object.cooking",
+  "what": "a knife through to the board",
+  "things": [
+   "chop",
+   "knife",
+   "cut",
+   "slice"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 0.1,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "lp",
+     1800,
+     700,
+     0.8
+    ],
+    "dur": 0.02,
+    "env": [
+     0.0005,
+     0.016
+    ],
+    "amp": 0.7
+   },
+   {
+    "kind": "tone",
+    "wave": "sine",
+    "f": [
+     320,
+     190
+    ],
+    "env": [
+     0.001,
+     0.06
+    ],
+    "amp": 0.7
+   }
+  ]
+ },
+ "steam_hiss": {
+  "event": "object.steam",
+  "what": "a burst of steam dying away",
+  "things": [
+   "steam",
+   "hiss",
+   "vent",
+   "kettle"
+  ],
+  "looks": [
+   "pixel",
+   "cartoon",
+   "realistic"
+  ],
+  "seconds": 1.2,
+  "layers": [
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "hp",
+     4200,
+     2600,
+     0.8
+    ],
+    "env": [
+     0.03,
+     1.0,
+     0.1
+    ],
+    "amp": 0.7
+   }
+  ]
+ },
+ "party_horn": {
+  "event": "reward.celebrate",
+  "what": "a party blower: a short rising buzz",
+  "things": [
+   "party",
+   "horn",
+   "celebrate",
+   "blower"
+  ],
+  "looks": [
+   "cartoon"
+  ],
+  "seconds": 0.5,
+  "layers": [
+   {
+    "kind": "tone",
+    "wave": "saw",
+    "f": [
+     310,
+     430
+    ],
+    "vib": [
+     28,
+     0.4
+    ],
+    "env": [
+     0.012,
+     0.4,
+     0.25
+    ],
+    "amp": 0.5
+   },
+   {
+    "kind": "tone",
+    "wave": "square",
+    "duty": 0.2,
+    "f": [
+     620,
+     860
+    ],
+    "vib": [
+     28,
+     0.4
+    ],
+    "env": [
+     0.012,
+     0.3,
+     0.25
+    ],
+    "amp": 0.2
+   },
+   {
+    "kind": "noise",
+    "color": "white",
+    "filter": [
+     "bp",
+     2500,
+     3200,
+     2
+    ],
+    "env": [
+     0.012,
+     0.3,
+     0.25
+    ],
+    "amp": 0.15
+   }
+  ]
+ }
+}

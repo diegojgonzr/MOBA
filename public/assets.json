@@ -1,0 +1,17 @@
+{
+  "assets": [
+    { "path": "models/minion-azul.glb", "name": "Minion azul", "size": 1.3, "measure": "height", "forward": "+z", "role": "enemy", "collision": "character", "task": "534d983c-5d99-559a-a203-58f65f2a6cb1", "status": "ready" },
+    { "path": "models/minion-rojo.glb", "name": "Minion rojo", "size": 1.3, "measure": "height", "forward": "+z", "role": "enemy", "collision": "character", "task": "2ef57c7e-5427-51ac-9758-6b4fe5e8c244", "status": "ready" },
+    { "path": "models/kael.glb", "name": "Kael (luchador)", "size": 1.8, "measure": "height", "forward": "+z", "role": "player", "collision": "character", "task": "7d5cfbe9-2675-50f5-b2ea-cda116011adb", "status": "ready" },
+    { "path": "models/mago.glb", "name": "Elian (mago)", "size": 1.8, "measure": "height", "forward": "+z", "role": "player", "collision": "character", "task": "d4b39e12-2bba-5650-9d56-bb6fb2e1a37f", "status": "ready" },
+    { "path": "models/tanque.glb", "name": "Gorrak (tanque)", "size": 2.1, "measure": "height", "forward": "+z", "role": "player", "collision": "character", "task": "b9b00499-2a4a-5986-942f-f0d5101780db", "status": "ready" },
+    { "path": "models/asesina.glb", "name": "Vexa (asesina)", "size": 1.75, "measure": "height", "forward": "+z", "role": "player", "collision": "character", "task": "100bdbc7-ba8c-57f9-a3c9-0f1d6ec29baa", "status": "ready" },
+    { "path": "models/tiradora.glb", "name": "Lira (tiradora)", "size": 1.75, "measure": "height", "forward": "+z", "role": "player", "collision": "character", "task": "35ca0ff2-ea80-59a0-bb23-1bc74468a0b3", "status": "ready" },
+    { "path": "models/torre-azul.glb", "name": "Torre azul", "size": 6, "measure": "height", "forward": "+z", "role": "building", "collision": "static", "task": "fb803777-e96b-589d-a976-9326c8ccc421", "status": "ready" },
+    { "path": "models/torre-roja.glb", "name": "Torre roja", "size": 6, "measure": "height", "forward": "+z", "role": "building", "collision": "static", "task": "27a60d5e-d647-504d-8593-c9b7733c0448", "status": "ready" },
+    { "path": "models/buff-rojo.glb", "name": "Buff rojo (gólem de lava)", "size": 2.7, "measure": "height", "forward": "+z", "role": "enemy", "collision": "character", "task": "72b31d03-3c6b-56f0-82d3-78fb22bb838f", "status": "ready" },
+    { "path": "models/buff-azul.glb", "name": "Buff azul (gólem de cristal)", "size": 2.7, "measure": "height", "forward": "+z", "role": "enemy", "collision": "character", "status": "ready" },
+    { "path": "models/senor-del-rio.glb", "name": "Señor del Río", "size": 5.2, "measure": "height", "forward": "+z", "role": "enemy", "collision": "character", "status": "ready" },
+    { "path": "models/tortuga-de-cristal.glb", "name": "Tortuga de cristal", "size": 4.4, "measure": "length", "forward": "+z", "role": "enemy", "collision": "character", "task": "e7dc2782-4093-5998-9f73-1f59c433b192", "status": "ready" }
+  ]
+}

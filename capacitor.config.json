@@ -1,0 +1,12 @@
+{
+  "appId": "com.leyendasdelcarril.moba",
+  "appName": "Leyendas del Carril",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "backgroundColor": "#0b1630"
+  }
+}
