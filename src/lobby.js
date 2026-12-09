@@ -227,7 +227,7 @@ export function createLobby({ ui, sound, onDone, preview, openSettings }) {
     for (const b of root.querySelectorAll("[data-mode]")) b.classList.toggle("sel", b.dataset.mode === mode);
     for (const b of root.querySelectorAll("[data-net]")) b.classList.toggle("on", (b.dataset.net === "online") === online);
     el("server").style.display = online ? "" : "none";
-    el("tiktok").style.display = online ? "" : "none";
+    el("tiktok").style.display = "";
     el("modename").textContent = `${MODES[mode].name} · ${MODES[mode].desc}`;
   }
   drawModes();
@@ -288,6 +288,7 @@ export function createLobby({ ui, sound, onDone, preview, openSettings }) {
     }, 250);
 
     if (!online) {
+      localStorage.setItem("moba.tiktok", el("tiktok").value.trim());
       const wait = 2500 + Math.random() * 2500;
       later(() => {
         clearInterval(tick);
@@ -467,7 +468,13 @@ export function createLobby({ ui, sound, onDone, preview, openSettings }) {
         showVersus();
         later(() => {
           hide();
-          onDone({ mode, blue: teams.blue.map(pub), red: teams.red.map(pub) });
+          onDone({
+            mode,
+            tiktokUser: el("tiktok").value.trim(),
+            serverUrl: el("server").value.trim(),
+            blue: teams.blue.map(pub),
+            red: teams.red.map(pub),
+          });
         }, 4600);
       }, 1400);
       return;

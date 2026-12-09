@@ -8,6 +8,7 @@ import { placeModel } from "../core/assets.js";
 import { assetUrl } from "../core/paths.js";
 import { createSound } from "./audio/sound.js";
 import { createLobby } from "./lobby.js";
+import { connectMatch } from "./net.js";
 import { settings, createSettingsPanel } from "./settings.js";
 import { HEROES, ROLES, heroById, BUILDS } from "./heroes.js";
 import { MODES, CORE_Z, FIELD, CAMPS, BOSS_PIT, TURTLE_PIT, RIVER, riverPoints, riverHalf, riverZ, buildScenery, clampToMap, pointAt, laneSpot, progressOf, dirAt } from "./map.js";
@@ -486,15 +487,60 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   tiktokEl.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!net || !isHost) return;
+    if (net && !isHost) return;
     const cur = localStorage.getItem("moba.tiktok") || "";
     const u = prompt("Usuario de TikTok Live (@usuario, vacío para desconectar):", cur);
     if (u === null) return;
     const clean = u.trim();
     localStorage.setItem("moba.tiktok", clean);
-    if (clean) net.connectTikTok(clean);
-    else net.disconnectTikTok();
+    if (clean) connectTikTokChannel(clean, match?.lineup?.serverUrl);
+    else {
+      tiktokNet?.disconnectTikTok();
+      if (!net && tiktokNet) {
+        tiktokNet.leave();
+        tiktokNet = null;
+      }
+      tiktokEl.classList.remove("live");
+      tiktokEl.textContent = "🎵 TikTok";
+    }
   });
+  function bindTikTokRoom(conn) {
+    conn.room.onMessage("tiktokStatus", (st) => {
+      tiktokEl.classList.toggle("live", st.status === "connected");
+      if (st.status === "connected") {
+        tiktokEl.textContent = `🎵 @${st.username}`;
+        say(`TikTok Live conectado a @${st.username}`, 2.5);
+      } else if (st.status === "connecting") {
+        tiktokEl.textContent = `🎵 Conectando…`;
+      } else if (st.status === "error") {
+        tiktokEl.textContent = `🎵 TikTok`;
+        say(`TikTok: ${st.error || "No conectado"}`, 3);
+      } else {
+        tiktokEl.textContent = `🎵 TikTok`;
+      }
+    });
+    conn.room.onMessage("tiktokEvent", (ev) => {
+      handleTikTokEvent(ev);
+    });
+  }
+  async function connectTikTokChannel(username, serverUrl) {
+    if (net) {
+      tiktokNet = net;
+      net.connectTikTok(username);
+      return;
+    }
+    tiktokEl.textContent = "🎵 Conectando…";
+    try {
+      if (!tiktokNet) {
+        tiktokNet = await connectMatch({ url: serverUrl, mode: match?.mode ?? "classic", name: "TikTokSolo" });
+        bindTikTokRoom(tiktokNet);
+      }
+      tiktokNet.connectTikTok(username);
+    } catch (err) {
+      tiktokEl.textContent = "🎵 TikTok";
+      say(`TikTok: ${err?.message || "Sin conexión al servidor"}`, 3);
+    }
+  }
   const buffBar = document.createElement("div");
   buffBar.className = "buffs";
   let buffText = "";
@@ -893,6 +939,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   let match = null; // { lineup, time, kills }
   let player = null;
   let net = null;
+  let tiktokNet = null;
   let isHost = true;
   let netSendTimer = 0;
   let nextMinionId = 1;
@@ -1196,28 +1243,17 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         remoteInputs.delete(sessionId);
         if (hostId === lineup.sessionId) isHost = true;
       });
-      net.room.onMessage("tiktokStatus", (st) => {
-        tiktokEl.classList.toggle("live", st.status === "connected");
-        if (st.status === "connected") {
-          tiktokEl.textContent = `🎵 @${st.username}`;
-          say(`TikTok Live conectado a @${st.username}`, 2.5);
-        } else if (st.status === "connecting") {
-          tiktokEl.textContent = `🎵 Conectando…`;
-        } else if (st.status === "error") {
-          tiktokEl.textContent = `🎵 TikTok`;
-          say(`TikTok: ${st.error || "No conectado"}`, 3);
-        } else {
-          tiktokEl.textContent = `🎵 TikTok`;
-        }
-      });
-      net.room.onMessage("tiktokEvent", (ev) => {
-        handleTikTokEvent(ev);
-      });
+      bindTikTokRoom(net);
+      tiktokNet = net;
       tiktokEl.style.display = isHost ? "flex" : "none";
       tiktokEl.textContent = "🎵 TikTok";
-      if (lineup.tiktokUser && isHost) net.connectTikTok(lineup.tiktokUser);
+      if (lineup.tiktokUser && isHost) connectTikTokChannel(lineup.tiktokUser, lineup.serverUrl);
     } else {
-      tiktokEl.style.display = "none";
+      tiktokNet = null;
+      tiktokEl.style.display = "flex";
+      tiktokEl.classList.remove("live");
+      tiktokEl.textContent = "🎵 TikTok";
+      if (lineup.tiktokUser) connectTikTokChannel(lineup.tiktokUser, lineup.serverUrl);
     }
     player = heroes.find((h) => h.isPlayer);
     setCameraYaw(CAM_YAW + (player?.team === "red" ? Math.PI : 0));
@@ -1288,6 +1324,10 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     redAlliesEl.innerHTML = "";
     allyButtons.clear();
     remoteInputs.clear();
+    if (tiktokNet && tiktokNet !== net) {
+      tiktokNet.leave();
+    }
+    tiktokNet = null;
     if (net) {
       net.leave();
       net = null;
