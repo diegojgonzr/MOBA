@@ -129,10 +129,20 @@ class MobaRoom extends Room {
       if (data?.giftType === 1 && !data?.repeatEnd) return;
       const user = data?.user?.nickname || data?.user?.uniqueId || "Espectador";
       const gift = data?.giftName || "Regalo";
+      const gLow = gift.toLowerCase();
       const diamonds = Number(data?.diamondCount || 1) * Number(data?.repeatCount || 1);
-      if (diamonds >= 10) this.broadcast("tiktokEvent", { type: "boss", user, gift, diamonds });
-      else if (diamonds >= 5) this.broadcast("tiktokEvent", { type: "turtle", user, gift, diamonds });
-      else this.broadcast("tiktokEvent", { type: "buff", user, gift, diamonds });
+      if (gLow.includes("meteor") || (diamonds >= 10 && diamonds < 30)) {
+        this.broadcast("tiktokEvent", { type: "meteorRain", user, gift, diamonds, dur: 120 });
+      } else if (gLow.includes("terremoto") || gLow.includes("earth") || (diamonds >= 5 && diamonds < 10)) {
+        this.broadcast("tiktokEvent", { type: "earthquake", user, gift, diamonds, dur: 60 });
+      } else if (diamonds >= 30) {
+        this.broadcast("tiktokEvent", { type: "boss", user, gift, diamonds });
+      } else if (diamonds >= 2) {
+        const pick = Math.random() < 0.5 ? "goldRush" : "frenzy";
+        this.broadcast("tiktokEvent", { type: pick, user, gift, diamonds, dur: 45 });
+      } else {
+        this.broadcast("tiktokEvent", { type: "buff", user, gift, diamonds });
+      }
     });
 
     conn.on(WebcastEvent.STREAM_END, () => {

@@ -352,6 +352,8 @@ html[data-input=touch] #ui .recall{right:calc(184px + env(safe-area-inset-right)
 #ui .ping.bad i{background:#ff6b5b}
 #ui .tiktok{position:absolute;left:calc(74px + env(safe-area-inset-left));top:calc(166px + env(safe-area-inset-top));display:none;align-items:center;gap:4px;padding:3px 9px;border-radius:10px;background:#0b1630cc;border:1.5px solid #ff2a6d88;font:800 11px system-ui,sans-serif;color:#ffe6f0;box-shadow:0 2px 6px #0006;cursor:pointer;pointer-events:auto}
 #ui .tiktok.live{border-color:#25f4ee;color:#d6fffe}
+#ui .events{position:absolute;left:50%;top:calc(74px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;pointer-events:none}
+#ui .events i{font:900 11px system-ui,sans-serif;font-style:normal;color:#fff;padding:2px 8px;border-radius:10px;background:#0b1630dd;border:1.5px solid ${GOLD};text-shadow:0 1px 2px #000}
 #ui .minimap{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));width:150px;height:150px;border-radius:14px;border:2px solid #ffc83daa;background:#0b1630cc;box-shadow:0 3px 8px #0008;cursor:pointer;pointer-events:auto}
 #ui .score{position:absolute;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:4px 8px;border-radius:16px;background:#0b1630dd;border:2px solid #ffffff33;font:900 20px system-ui,sans-serif;color:#fff;box-shadow:0 3px 8px #0008}
 #ui .score b{min-width:38px;text-align:center;padding:2px 8px;border-radius:10px}
@@ -392,7 +394,8 @@ html[data-input=touch] #ui .recall{right:calc(184px + env(safe-area-inset-right)
   #ui .team-allies.red{left:calc(100% + 4px)}
   #ui .team-ally{width:22px;height:22px}
   #ui .team-ally em{font-size:10px}
-  #ui .kda{top:34px;padding:2px 8px;gap:6px;font-size:10px}
+    #ui .kda{top:34px;padding:2px 8px;gap:6px;font-size:10px}
+  #ui .events{top:56px}
   #ui .gold{top:4px;padding:4px 10px 4px 6px;font-size:14px}
   #ui .slots{top:36px}
   #touch .touch-pause{top:4px}
@@ -477,6 +480,8 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   const kdaEl = document.createElement("div");
   kdaEl.className = "kda";
   kdaEl.innerHTML = `<span>Bajas <b>0</b></span><span>·</span><span>Muertes <b>0</b></span><span>·</span><span>Asist. <b>0</b></span>`;
+  const eventsEl = document.createElement("div");
+  eventsEl.className = "events";
   const pingEl = document.createElement("div");
   pingEl.className = "ping";
   pingEl.innerHTML = `<i></i><span>-- ms</span>`;
@@ -584,13 +589,24 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   addEventListener("keydown", (e) => {
     if (e.code === "Escape" && hud.style.display !== "none") settingsPanel.toggle();
   });
-  hud.append(hint, deadText, skillBar, banner, goldBtn, slots, shop, minimap, pingEl, tiktokEl, score, kdaEl, autoTag, buffBar, recallBtn, channel, endScreen, cfgBtn);
+  hud.append(hint, deadText, skillBar, banner, goldBtn, slots, shop, minimap, pingEl, tiktokEl, score, kdaEl, eventsEl, autoTag, buffBar, recallBtn, channel, endScreen, cfgBtn);
   hud.style.display = "none";
   let bannerTime = 0;
   function say(text, seconds = 3) {
     banner.textContent = text;
     banner.style.opacity = 1;
     bannerTime = seconds;
+  }
+  function announceVoice(text) {
+    if (!settings.get("voices") || typeof speechSynthesis === "undefined") return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "es-ES";
+      u.rate = 0.95;
+      u.pitch = 0.85;
+      speechSynthesis.speak(u);
+    } catch {}
   }
 
   const SKILLS = [
@@ -1175,6 +1191,8 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       kills: 0,
       deaths: 0,
       assists: 0,
+      streak: 0,
+      lastKillAt: -999,
       hitBy: new Map(),
       respawn: 0,
       lane,
@@ -1333,6 +1351,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       net = null;
     }
     isHost = true;
+    resetMapEvents();
     match = null;
   }
 
@@ -1416,17 +1435,29 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       unit.deaths++;
       unit.respawn = respawnTime();
       match.kills[enemyTeam(unit.team)]++;
-      if (isHero(killer)) killer.kills++;
       const now = match?.time ?? 0;
+      if (isHero(killer)) {
+        killer.kills++;
+        killer.streak = now - (killer.lastKillAt ?? -999) <= 30 ? Math.min(5, (killer.streak || 0) + 1) : 1;
+        killer.lastKillAt = now;
+      }
       for (const [attacker, at] of unit.hitBy) {
         if (attacker !== killer && attacker.team !== unit.team && now - at <= 10) attacker.assists++;
       }
       unit.hitBy.clear();
+      const MULTIS = ["", "", "DOBLE KILL", "TRIPLE KILL", "CUADRA KILL", "PENTA KILL"];
+      const multi = isHero(killer) && killer.streak >= 2 ? MULTIS[killer.streak] : "";
       let text;
-      if (isHero(killer)) text = killer.isPlayer ? `¡Has derrotado a ${unit.def.name}!` : unit.isPlayer ? `${killer.def.name} te ha derrotado` : `${killer.def.name} ha derrotado a ${unit.def.name}`;
+      if (multi) text = `🔥 ${killer.def.name}: ¡${multi}!`;
+      else if (isHero(killer)) text = killer.isPlayer ? `¡Has derrotado a ${unit.def.name}!` : unit.isPlayer ? `${killer.def.name} te ha derrotado` : `${killer.def.name} ha derrotado a ${unit.def.name}`;
       else text = unit.isPlayer ? "Has caído" : `${unit.def.name} ha caído`;
-      say(text, 2.5);
-      sound.cue("heroKill");
+      say(text, multi ? 3.5 : 2.5);
+      if (multi) {
+        announceVoice(multi);
+        sound.cue(killer.streak >= 4 ? "win" : "heroKill");
+      } else {
+        sound.cue("heroKill");
+      }
     }
   }
   function revive(unit, at) {
@@ -3378,6 +3409,61 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     lobby.show("start");
   }
 
+  const mapEvents = { meteorRain: 0, earthquake: 0, goldRush: 0, frenzy: 0, mTick: 0, eTick: 0 };
+  function resetMapEvents() {
+    mapEvents.meteorRain = mapEvents.earthquake = mapEvents.goldRush = mapEvents.frenzy = mapEvents.mTick = mapEvents.eTick = 0;
+    eventsEl.innerHTML = "";
+  }
+  function drawMapEvents() {
+    const tags = [];
+    if (mapEvents.meteorRain > 0) tags.push(`☄️ Meteoritos ${Math.ceil(mapEvents.meteorRain)}s`);
+    if (mapEvents.earthquake > 0) tags.push(`🌋 Terremoto ${Math.ceil(mapEvents.earthquake)}s`);
+    if (mapEvents.goldRush > 0) tags.push(`🪙 Fiebre de Oro ${Math.ceil(mapEvents.goldRush)}s`);
+    if (mapEvents.frenzy > 0) tags.push(`⚡ Furia ${Math.ceil(mapEvents.frenzy)}s`);
+    const html = tags.map((x) => `<i>${x}</i>`).join("");
+    if (eventsEl.innerHTML !== html) eventsEl.innerHTML = html;
+  }
+  function updateMapEvents(delta) {
+    if (mapEvents.meteorRain > 0) {
+      mapEvents.meteorRain = Math.max(0, mapEvents.meteorRain - delta);
+      mapEvents.mTick -= delta;
+      if (mapEvents.mTick <= 0 && scenery) {
+        mapEvents.mTick = 1.1;
+        const lane = scenery.lanes[Math.floor(Math.random() * scenery.lanes.length)];
+        const at = keepInside(pointAt(lane, Math.random() * lane.length).add(new THREE.Vector3((Math.random() - 0.5) * 14, 0, (Math.random() - 0.5) * 14)));
+        const mesh = new THREE.Mesh(new THREE.CircleGeometry(3.2, 32), new THREE.MeshBasicMaterial({ color: "#ff6a2a", transparent: true, opacity: 0.42, depthWrite: false }));
+        mesh.rotation.x = -Math.PI / 2;
+        mesh.position.set(at.x, 0.07, at.z);
+        scene.add(mesh);
+        zones.push({ at, s: { radius: 3.2, stun: 0.5, color: "#ff6a2a" }, t: 0, delay: 0.85, mesh, from: player, damage: 170 });
+      }
+    }
+    if (mapEvents.earthquake > 0) {
+      mapEvents.earthquake = Math.max(0, mapEvents.earthquake - delta);
+      mapEvents.eTick -= delta;
+      if (mapEvents.eTick <= 0) {
+        mapEvents.eTick = 3;
+        shake(0.6);
+        cueAt(camLook, "slam");
+        for (const u of units) {
+          if (!u.alive || u.kind === "tower" || u.kind === "core") continue;
+          if (u.team !== player?.team) {
+            u.slow = Math.max(u.slow ?? 0, 1.5);
+            damage(u, 65, { from: player });
+          }
+        }
+        if (player) ring(player.obj.position, 8, "#ff9a4d", 0.7);
+      }
+    }
+    if (mapEvents.goldRush > 0) {
+      mapEvents.goldRush = Math.max(0, mapEvents.goldRush - delta);
+      for (const h of heroes) if (h.alive && h.team === player?.team) h.gold += 10 * delta;
+    }
+    if (mapEvents.frenzy > 0) {
+      mapEvents.frenzy = Math.max(0, mapEvents.frenzy - delta);
+      for (const h of heroes) if (h.alive && h.team === player?.team) h.haste = Math.max(h.haste, 0.5);
+    }
+  }
   function handleTikTokEvent(ev) {
     if (!match || !scenery || ended) return;
     const team = ev.team || player?.team || "blue";
@@ -3425,7 +3511,24 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       }
     } else if (ev.type === "turtle" || ev.type === "boss") {
       say(`🎁 @${ev.user} envió ${ev.gift} (¡Jefe aliado!)`, 3);
+      announceVoice("¡Jefe aliado invocado!");
       if (isHost) spawnSummon(ev.type, team);
+    } else if (ev.type === "meteorRain") {
+      mapEvents.meteorRain = Math.max(mapEvents.meteorRain, ev.dur || 120);
+      say(`☄️ @${ev.user} (${ev.gift}): ¡LLUVIA DE METEORITOS (2 min)!`, 3.5);
+      announceVoice("¡Lluvia de meteoritos!");
+    } else if (ev.type === "earthquake") {
+      mapEvents.earthquake = Math.max(mapEvents.earthquake, ev.dur || 60);
+      say(`🌋 @${ev.user} (${ev.gift}): ¡TERREMOTO EN EL MAPA (1 min)!`, 3.5);
+      announceVoice("¡Terremoto!");
+    } else if (ev.type === "goldRush") {
+      mapEvents.goldRush = Math.max(mapEvents.goldRush, ev.dur || 45);
+      say(`🪙 @${ev.user} (${ev.gift}): ¡FIEBRE DE ORO!`, 3);
+      announceVoice("¡Fiebre de oro!");
+    } else if (ev.type === "frenzy") {
+      mapEvents.frenzy = Math.max(mapEvents.frenzy, ev.dur || 45);
+      say(`⚡ @${ev.user} (${ev.gift}): ¡FURIA DE VELOCIDAD!`, 3);
+      announceVoice("¡Furia activada!");
     }
   }
 
@@ -3673,6 +3776,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
 
       for (const m of monsters) updateMonster(m, delta);
       updateSummons(delta);
+      updateMapEvents(delta);
 
       /* héroes */
       for (const h of heroes) updateHero(h, delta);
@@ -3737,6 +3841,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       score.children[1].textContent = fmtTime(match.time);
       score.children[2].textContent = match.kills[enemyTeam(player.team)];
       drawTeamAllies();
+      drawMapEvents();
       const kdaNums = kdaEl.querySelectorAll("b");
       kdaNums[0].textContent = player.kills;
       kdaNums[1].textContent = player.deaths;
