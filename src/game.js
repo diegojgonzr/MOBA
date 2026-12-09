@@ -600,11 +600,28 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   function announceVoice(text) {
     if (!settings.get("voices") || typeof speechSynthesis === "undefined") return;
     try {
+      // Impacto grave de arena para acompañar la voz épica
+      const now = context.currentTime;
+      const osc = context.createOscillator();
+      const g = context.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(110, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.45);
+      g.gain.setValueAtTime(0.35, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+      osc.connect(g).connect(audio.bus("ui"));
+      osc.start(now);
+      osc.stop(now + 0.52);
+
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = "es-ES";
-      u.rate = 0.95;
-      u.pitch = 0.85;
+      const voices = speechSynthesis.getVoices();
+      const deepEn = voices.find((v) => /^en/i.test(v.lang) && /david|mark|george|daniel|ryan|guy|male|google us/i.test(v.name)) || voices.find((v) => /^en/i.test(v.lang));
+      if (deepEn) u.voice = deepEn;
+      u.lang = deepEn?.lang || "en-US";
+      u.rate = 0.82;
+      u.pitch = 0.35;
+      u.volume = 1;
       speechSynthesis.speak(u);
     } catch {}
   }
@@ -1446,6 +1463,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       }
       unit.hitBy.clear();
       const MULTIS = ["", "", "DOBLE KILL", "TRIPLE KILL", "CUADRA KILL", "PENTA KILL"];
+      const VOICE_MULTIS = ["", "", "Double kill!", "Triple kill!", "Quadra kill!", "Penta kill!"];
       const multi = isHero(killer) && killer.streak >= 2 ? MULTIS[killer.streak] : "";
       let text;
       if (multi) text = `🔥 ${killer.def.name}: ¡${multi}!`;
@@ -1453,7 +1471,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       else text = unit.isPlayer ? "Has caído" : `${unit.def.name} ha caído`;
       say(text, multi ? 3.5 : 2.5);
       if (multi) {
-        announceVoice(multi);
+        announceVoice(VOICE_MULTIS[killer.streak]);
         sound.cue(killer.streak >= 4 ? "win" : "heroKill");
       } else {
         sound.cue("heroKill");
