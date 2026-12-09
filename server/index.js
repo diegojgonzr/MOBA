@@ -109,6 +109,9 @@ class MobaRoom extends Room {
       if (text.includes("!azul")) this.broadcast("tiktokEvent", { type: "minions", team: "blue", user });
       else if (text.includes("!rojo")) this.broadcast("tiktokEvent", { type: "minions", team: "red", user });
       else if (text.includes("!curar") || text.includes("!heal")) this.broadcast("tiktokEvent", { type: "heal", user });
+      else if (text.includes("!hielo")) this.broadcast("tiktokEvent", { type: "iceAge", user, dur: 30 });
+      else if (text.includes("!escudo")) this.broadcast("tiktokEvent", { type: "shieldWall", user, dur: 25 });
+      else if (text.includes("!xp")) this.broadcast("tiktokEvent", { type: "xpBoost", user });
     });
 
     conn.on(WebcastEvent.LIKE, (data) => {
@@ -131,15 +134,22 @@ class MobaRoom extends Room {
       const gift = data?.giftName || "Regalo";
       const gLow = gift.toLowerCase();
       const diamonds = Number(data?.diamondCount || 1) * Number(data?.repeatCount || 1);
-      if (gLow.includes("meteor") || (diamonds >= 10 && diamonds < 30)) {
+      if (gLow.includes("meteor") || (diamonds >= 15 && diamonds < 25)) {
         this.broadcast("tiktokEvent", { type: "meteorRain", user, gift, diamonds, dur: 120 });
-      } else if (gLow.includes("terremoto") || gLow.includes("earth") || (diamonds >= 5 && diamonds < 10)) {
+      } else if (gLow.includes("terremoto") || gLow.includes("earth") || (diamonds >= 8 && diamonds < 15)) {
         this.broadcast("tiktokEvent", { type: "earthquake", user, gift, diamonds, dur: 60 });
-      } else if (diamonds >= 30) {
-        this.broadcast("tiktokEvent", { type: "boss", user, gift, diamonds });
+      } else if (diamonds >= 50) {
+        const big = ["boss", "nuke", "titanMode", "chaosWave"];
+        const pick = big[Math.floor(Math.random() * big.length)];
+        this.broadcast("tiktokEvent", { type: pick, user, gift, diamonds, dur: 30 });
+      } else if (diamonds >= 25) {
+        const mid = ["lightningStorm", "noCooldown", "reviveAll", "vampire"];
+        const pick = mid[Math.floor(Math.random() * mid.length)];
+        this.broadcast("tiktokEvent", { type: pick, user, gift, diamonds, dur: 30 });
       } else if (diamonds >= 2) {
-        const pick = Math.random() < 0.5 ? "goldRush" : "frenzy";
-        this.broadcast("tiktokEvent", { type: pick, user, gift, diamonds, dur: 45 });
+        const low = ["goldRush", "frenzy", "iceAge", "shieldWall", "xpBoost"];
+        const pick = low[Math.floor(Math.random() * low.length)];
+        this.broadcast("tiktokEvent", { type: pick, user, gift, diamonds, dur: 35 });
       } else {
         this.broadcast("tiktokEvent", { type: "buff", user, gift, diamonds });
       }

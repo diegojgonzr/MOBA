@@ -353,7 +353,7 @@ html[data-input=touch] #ui .recall{right:calc(184px + env(safe-area-inset-right)
 #ui .tiktok{position:absolute;left:calc(74px + env(safe-area-inset-left));top:calc(166px + env(safe-area-inset-top));display:none;align-items:center;gap:4px;padding:3px 9px;border-radius:10px;background:#0b1630cc;border:1.5px solid #ff2a6d88;font:800 11px system-ui,sans-serif;color:#ffe6f0;box-shadow:0 2px 6px #0006;cursor:pointer;pointer-events:auto}
 #ui .tiktok.live{border-color:#25f4ee;color:#d6fffe}
 #ui .tt-test-btn{position:absolute;left:calc(162px + env(safe-area-inset-left));top:calc(166px + env(safe-area-inset-top));display:none;align-items:center;gap:4px;padding:3px 8px;border-radius:10px;background:#0b1630cc;border:1.5px solid #ffc83d88;font:800 11px system-ui,sans-serif;color:#ffe08a;box-shadow:0 2px 6px #0006;cursor:pointer;pointer-events:auto}
-#ui .tt-panel{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(198px + env(safe-area-inset-top));z-index:10;display:none;flex-direction:column;gap:6px;width:240px;padding:10px;border-radius:14px;background:#0b1630ee;border:2px solid #25f4eeaa;box-shadow:0 8px 24px #000b;color:#fff;font:700 12px system-ui,sans-serif;pointer-events:auto}
+#ui .tt-panel{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(198px + env(safe-area-inset-top));z-index:10;display:none;flex-direction:column;gap:6px;width:264px;max-height:58vh;overflow-y:auto;padding:10px;border-radius:14px;background:#0b1630ee;border:2px solid #25f4eeaa;box-shadow:0 8px 24px #000b;color:#fff;font:700 12px system-ui,sans-serif;pointer-events:auto}
 #ui .tt-panel.open{display:flex}
 #ui .tt-panel header{display:flex;justify-content:space-between;align-items:center;font:900 12px system-ui,sans-serif;color:#25f4ee}
 #ui .tt-panel header button{border:0;background:#ffffff22;color:#fff;border-radius:8px;padding:2px 8px;cursor:pointer;font:900 12px system-ui}
@@ -395,7 +395,7 @@ html[data-input=touch] #ui .recall{right:calc(184px + env(safe-area-inset-right)
   #ui .ping{left:4px;top:120px;font-size:10px;padding:2px 7px}
   #ui .tiktok{left:64px;top:120px;font-size:10px;padding:2px 7px}
   #ui .tt-test-btn{left:138px;top:120px;font-size:10px;padding:2px 6px}
-  #ui .tt-panel{left:4px;top:146px;width:220px;padding:8px}
+  #ui .tt-panel{left:4px;top:146px;width:242px;max-height:52vh;padding:8px}
   #ui .score{top:4px;padding:2px 6px;gap:6px;font-size:15px;border-radius:12px}
   #ui .score b{min-width:28px;padding:1px 6px}
   #ui .score span{font-size:12px;min-width:40px}
@@ -506,6 +506,16 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     { label: "🌋 Terremoto (1m)", ev: { type: "earthquake", user: "Prueba", gift: "Terremoto", dur: 60 } },
     { label: "🪙 Fiebre Oro (45s)", ev: { type: "goldRush", user: "Prueba", gift: "Cofre", dur: 45 } },
     { label: "⚡ Furia (45s)", ev: { type: "frenzy", user: "Prueba", gift: "Rayo", dur: 45 } },
+    { label: "❄️ Edad Hielo (30s)", ev: { type: "iceAge", user: "Prueba", gift: "Hielo", dur: 30 } },
+    { label: "🌩️ Tormenta (35s)", ev: { type: "lightningStorm", user: "Prueba", gift: "Tormenta", dur: 35 } },
+    { label: "🛡️ Escudo Divino", ev: { type: "shieldWall", user: "Prueba", gift: "Escudo", dur: 25 } },
+    { label: "⏳ Sin Cooldown (20s)", ev: { type: "noCooldown", user: "Prueba", gift: "Reloj", dur: 20 } },
+    { label: "⭐ Lluvia de XP", ev: { type: "xpBoost", user: "Prueba", gift: "Estrella" } },
+    { label: "👑 Modo Titán (30s)", ev: { type: "titanMode", user: "Prueba", gift: "Corona", dur: 30 } },
+    { label: "👼 Resurrección", ev: { type: "reviveAll", user: "Prueba", gift: "Fénix" } },
+    { label: "🧛 Robo de Vida (30s)", ev: { type: "vampire", user: "Prueba", gift: "Murciélago", dur: 30 } },
+    { label: "⚔️ Mega Oleada", ev: { type: "chaosWave", user: "Prueba", gift: "Ejército" } },
+    { label: "💣 Mega Bombardeo", ev: { type: "nuke", user: "Prueba", gift: "Bomba" } },
     { label: "🔥 Buffs (20s)", ev: { type: "buff", user: "Prueba", gift: "Rosa" } },
     { label: "💚 Curar equipo", ev: { type: "heal", user: "Prueba" } },
     { label: "🛡️ Minions Azul", ev: { type: "minions", team: "blue", user: "Prueba" } },
@@ -3485,9 +3495,10 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     lobby.show("start");
   }
 
-  const mapEvents = { meteorRain: 0, earthquake: 0, goldRush: 0, frenzy: 0, mTick: 0, eTick: 0 };
+  const mapEvents = { meteorRain: 0, earthquake: 0, goldRush: 0, frenzy: 0, iceAge: 0, lightningStorm: 0, noCooldown: 0, titanMode: 0, vampire: 0, mTick: 0, eTick: 0, iTick: 0, lTick: 0, vTick: 0 };
   function resetMapEvents() {
-    mapEvents.meteorRain = mapEvents.earthquake = mapEvents.goldRush = mapEvents.frenzy = mapEvents.mTick = mapEvents.eTick = 0;
+    for (const k in mapEvents) mapEvents[k] = 0;
+    for (const h of heroes) h.obj?.scale?.setScalar(1);
     eventsEl.innerHTML = "";
   }
   function drawMapEvents() {
@@ -3496,6 +3507,11 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     if (mapEvents.earthquake > 0) tags.push(`🌋 Terremoto ${Math.ceil(mapEvents.earthquake)}s`);
     if (mapEvents.goldRush > 0) tags.push(`🪙 Fiebre de Oro ${Math.ceil(mapEvents.goldRush)}s`);
     if (mapEvents.frenzy > 0) tags.push(`⚡ Furia ${Math.ceil(mapEvents.frenzy)}s`);
+    if (mapEvents.iceAge > 0) tags.push(`❄️ Edad de Hielo ${Math.ceil(mapEvents.iceAge)}s`);
+    if (mapEvents.lightningStorm > 0) tags.push(`🌩️ Tormenta ${Math.ceil(mapEvents.lightningStorm)}s`);
+    if (mapEvents.noCooldown > 0) tags.push(`⏳ Sin Cooldown ${Math.ceil(mapEvents.noCooldown)}s`);
+    if (mapEvents.titanMode > 0) tags.push(`👑 Titán ${Math.ceil(mapEvents.titanMode)}s`);
+    if (mapEvents.vampire > 0) tags.push(`🧛 Vampiro ${Math.ceil(mapEvents.vampire)}s`);
     const html = tags.map((x) => `<i>${x}</i>`).join("");
     if (eventsEl.innerHTML !== html) eventsEl.innerHTML = html;
   }
@@ -3538,6 +3554,80 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     if (mapEvents.frenzy > 0) {
       mapEvents.frenzy = Math.max(0, mapEvents.frenzy - delta);
       for (const h of heroes) if (h.alive && h.team === player?.team) h.haste = Math.max(h.haste, 0.5);
+    }
+    if (mapEvents.iceAge > 0) {
+      mapEvents.iceAge = Math.max(0, mapEvents.iceAge - delta);
+      mapEvents.iTick -= delta;
+      if (mapEvents.iTick <= 0) {
+        mapEvents.iTick = 2.8;
+        cueAt(camLook, "hit");
+        for (const u of units) {
+          if (!u.alive || u.kind === "tower" || u.kind === "core") continue;
+          if (u.team !== player?.team) {
+            u.slow = Math.max(u.slow ?? 0, 2.2);
+            u.stun = Math.max(u.stun ?? 0, 0.65);
+            if (u.kind === "hero") ring(u.obj.position, 2.4, "#8be8ff", 0.6);
+          }
+        }
+      }
+    }
+    if (mapEvents.lightningStorm > 0) {
+      mapEvents.lightningStorm = Math.max(0, mapEvents.lightningStorm - delta);
+      mapEvents.lTick -= delta;
+      if (mapEvents.lTick <= 0) {
+        mapEvents.lTick = 2.0;
+        const targets = [...units].filter((u) => u.alive && u.team !== player?.team && (u.kind === "hero" || u.kind === "minion"));
+        const target = targets.length ? targets[Math.floor(Math.random() * targets.length)] : null;
+        if (target) {
+          const at = target.obj.position.clone().setY(0);
+          const mesh = new THREE.Mesh(new THREE.CircleGeometry(2.6, 28), new THREE.MeshBasicMaterial({ color: "#78e8ff", transparent: true, opacity: 0.55, depthWrite: false }));
+          mesh.rotation.x = -Math.PI / 2;
+          mesh.position.set(at.x, 0.08, at.z);
+          scene.add(mesh);
+          zones.push({ at, s: { radius: 2.6, stun: 0.6, color: "#78e8ff" }, t: 0, delay: 0.45, mesh, from: player, damage: 190 });
+        }
+      }
+    }
+    if (mapEvents.noCooldown > 0) {
+      mapEvents.noCooldown = Math.max(0, mapEvents.noCooldown - delta);
+      for (const h of heroes) if (h.alive && h.team === player?.team) {
+        h.cd.s1 = h.cd.s2 = h.cd.s3 = 0;
+        h.mana = h.maxMana;
+      }
+    }
+    if (mapEvents.titanMode > 0) {
+      mapEvents.titanMode = Math.max(0, mapEvents.titanMode - delta);
+      const scl = mapEvents.titanMode > 0 ? 1.32 : 1;
+      for (const h of heroes) if (h.team === player?.team) {
+        h.obj?.scale?.setScalar(scl);
+        if (mapEvents.titanMode > 0 && h.alive) {
+          h.buffs.red = Math.max(h.buffs.red ?? 0, 1);
+          h.buffs.blue = Math.max(h.buffs.blue ?? 0, 1);
+          h.haste = Math.max(h.haste ?? 0, 0.4);
+        }
+      }
+    }
+    if (mapEvents.vampire > 0) {
+      mapEvents.vampire = Math.max(0, mapEvents.vampire - delta);
+      mapEvents.vTick -= delta;
+      if (mapEvents.vTick <= 0) {
+        mapEvents.vTick = 1.2;
+        for (const h of heroes) {
+          if (!h.alive || h.team !== player?.team) continue;
+          let drained = 0;
+          for (const u of units) {
+            if (!u.alive || u.team === h.team || u.kind === "tower" || u.kind === "core") continue;
+            if (u.obj.position.distanceTo(h.obj.position) <= 8) {
+              damage(u, 45, { from: h });
+              drained += 35;
+            }
+          }
+          if (drained > 0) {
+            h.hp = Math.min(h.maxHp, h.hp + drained);
+            ring(h.obj.position, 2.2, "#c66bff", 0.5);
+          }
+        }
+      }
     }
   }
   function handleTikTokEvent(ev) {
@@ -3594,7 +3684,91 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     } else if (ev.type === "frenzy") {
       mapEvents.frenzy = Math.max(mapEvents.frenzy, ev.dur || 45);
       say(`⚡ @${ev.user} (${ev.gift}): ¡FURIA DE VELOCIDAD!`, 3);
-      announceVoice("¡Furia activada!");
+      announceVoice("Fury activated!");
+    } else if (ev.type === "iceAge") {
+      mapEvents.iceAge = Math.max(mapEvents.iceAge, ev.dur || 30);
+      say(`❄️ @${ev.user} (${ev.gift || "Hielo"}): ¡EDAD DE HIELO (30s)!`, 3);
+      announceVoice("Ice age!");
+    } else if (ev.type === "lightningStorm") {
+      mapEvents.lightningStorm = Math.max(mapEvents.lightningStorm, ev.dur || 35);
+      say(`🌩️ @${ev.user} (${ev.gift || "Tormenta"}): ¡TORMENTA ELÉCTRICA!`, 3);
+      announceVoice("Lightning storm!");
+    } else if (ev.type === "shieldWall") {
+      say(`🛡️ @${ev.user} (${ev.gift || "Escudo"}): ¡ESCUDO DIVINO!`, 2.8);
+      announceVoice("Divine shield!");
+      if (isHost) {
+        for (const h of heroes) if (h.alive && h.team === team) {
+          h.shield = Math.max(h.shield || 0, 450);
+          h.shieldTime = Math.max(h.shieldTime || 0, ev.dur || 25);
+          ring(h.obj.position, 2.5, "#6ad7ff", 0.7);
+        }
+      }
+    } else if (ev.type === "noCooldown") {
+      mapEvents.noCooldown = Math.max(mapEvents.noCooldown, ev.dur || 20);
+      say(`⏳ @${ev.user} (${ev.gift || "Reloj"}): ¡PODERES SIN ENFRIAMIENTO!`, 3);
+      announceVoice("Unlimited power!");
+    } else if (ev.type === "xpBoost") {
+      say(`⭐ @${ev.user} (${ev.gift || "Estrella"}): ¡LLUVIA DE EXPERIENCIA!`, 2.8);
+      announceVoice("Experience boost!");
+      if (isHost) {
+        for (const h of heroes) if (h.team === team) {
+          gainXp(h, 350);
+          ring(h.obj.position, 2.3, GOLD, 0.7);
+        }
+      }
+    } else if (ev.type === "titanMode") {
+      mapEvents.titanMode = Math.max(mapEvents.titanMode, ev.dur || 30);
+      say(`👑 @${ev.user} (${ev.gift || "Corona"}): ¡MODO TITÁN ACTIVADO!`, 3);
+      announceVoice("Titan mode!");
+      if (isHost) {
+        for (const h of heroes) if (h.alive && h.team === team) {
+          h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.35);
+          h.shield = Math.max(h.shield || 0, 350);
+          h.shieldTime = Math.max(h.shieldTime || 0, 30);
+          ring(h.obj.position, 3, GOLD, 0.8);
+        }
+      }
+    } else if (ev.type === "reviveAll") {
+      say(`👼 @${ev.user} (${ev.gift || "Fénix"}): ¡RESURRECCIÓN DEL EQUIPO!`, 3);
+      announceVoice("Team resurrected!");
+      if (isHost) {
+        for (const h of heroes) if (h.team === team) {
+          if (!h.alive) h.respawn = 0.05;
+          else h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.35);
+          ring(h.obj.position, 2.5, "#fff2a6", 0.7);
+        }
+      }
+    } else if (ev.type === "vampire") {
+      mapEvents.vampire = Math.max(mapEvents.vampire, ev.dur || 30);
+      say(`🧛 @${ev.user} (${ev.gift || "Murciélago"}): ¡ROBO DE VIDA ACTIVO!`, 3);
+      announceVoice("Vampire mode!");
+    } else if (ev.type === "chaosWave") {
+      say(`⚔️ @${ev.user} (${ev.gift || "Ejército"}): ¡MEGA OLEADA EN LOS 3 CARRILES!`, 3);
+      announceVoice("Mega wave incoming!");
+      if (isHost) {
+        for (const lane of scenery.lanes) {
+          for (let i = 0; i < 4; i++) {
+            const off = (i - 1.5) * 1.25;
+            const s = team === "blue" ? 7 + i * 0.8 : lane.length - 7 - i * 0.8;
+            spawnMinionUnit(team, lane, s, off);
+          }
+        }
+      }
+    } else if (ev.type === "nuke") {
+      say(`💣 @${ev.user} (${ev.gift || "Bomba"}): ¡MEGA BOMBARDEO ENEMIGO!`, 3);
+      announceVoice("Tactical nuke incoming!");
+      if (isHost) {
+        shake(0.8);
+        const enemies = heroes.filter((h) => h.alive && h.team !== team);
+        for (const e of enemies) {
+          const at = e.obj.position.clone().setY(0);
+          const mesh = new THREE.Mesh(new THREE.CircleGeometry(4.2, 32), new THREE.MeshBasicMaterial({ color: "#ff3d5a", transparent: true, opacity: 0.55, depthWrite: false }));
+          mesh.rotation.x = -Math.PI / 2;
+          mesh.position.set(at.x, 0.08, at.z);
+          scene.add(mesh);
+          zones.push({ at, s: { radius: 4.2, stun: 1.0, color: "#ff3d5a" }, t: 0, delay: 0.75, mesh, from: player, damage: 320 });
+        }
+      }
     }
   }
 
