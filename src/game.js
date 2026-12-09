@@ -1465,13 +1465,14 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       const MULTIS = ["", "", "DOBLE KILL", "TRIPLE KILL", "CUADRA KILL", "PENTA KILL"];
       const VOICE_MULTIS = ["", "", "Double kill!", "Triple kill!", "Quadra kill!", "Penta kill!"];
       const multi = isHero(killer) && killer.streak >= 2 ? MULTIS[killer.streak] : "";
+      const isEnemyMulti = multi && killer.team !== player?.team;
       let text;
-      if (multi) text = `🔥 ${killer.def.name}: ¡${multi}!`;
+      if (multi) text = isEnemyMulti ? `💀 ${killer.def.name}: ¡${multi} ENEMIGO!` : `🔥 ${killer.def.name}: ¡${multi}!`;
       else if (isHero(killer)) text = killer.isPlayer ? `¡Has derrotado a ${unit.def.name}!` : unit.isPlayer ? `${killer.def.name} te ha derrotado` : `${killer.def.name} ha derrotado a ${unit.def.name}`;
       else text = unit.isPlayer ? "Has caído" : `${unit.def.name} ha caído`;
       say(text, multi ? 3.5 : 2.5);
       if (multi) {
-        announceVoice(VOICE_MULTIS[killer.streak]);
+        announceVoice((isEnemyMulti ? "Enemy " : "") + VOICE_MULTIS[killer.streak]);
         sound.cue(killer.streak >= 4 ? "win" : "heroKill");
       } else {
         sound.cue("heroKill");
