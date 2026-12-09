@@ -352,6 +352,14 @@ html[data-input=touch] #ui .recall{right:calc(184px + env(safe-area-inset-right)
 #ui .ping.bad i{background:#ff6b5b}
 #ui .tiktok{position:absolute;left:calc(74px + env(safe-area-inset-left));top:calc(166px + env(safe-area-inset-top));display:none;align-items:center;gap:4px;padding:3px 9px;border-radius:10px;background:#0b1630cc;border:1.5px solid #ff2a6d88;font:800 11px system-ui,sans-serif;color:#ffe6f0;box-shadow:0 2px 6px #0006;cursor:pointer;pointer-events:auto}
 #ui .tiktok.live{border-color:#25f4ee;color:#d6fffe}
+#ui .tt-test-btn{position:absolute;left:calc(162px + env(safe-area-inset-left));top:calc(166px + env(safe-area-inset-top));display:none;align-items:center;gap:4px;padding:3px 8px;border-radius:10px;background:#0b1630cc;border:1.5px solid #ffc83d88;font:800 11px system-ui,sans-serif;color:#ffe08a;box-shadow:0 2px 6px #0006;cursor:pointer;pointer-events:auto}
+#ui .tt-panel{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(198px + env(safe-area-inset-top));z-index:10;display:none;flex-direction:column;gap:6px;width:240px;padding:10px;border-radius:14px;background:#0b1630ee;border:2px solid #25f4eeaa;box-shadow:0 8px 24px #000b;color:#fff;font:700 12px system-ui,sans-serif;pointer-events:auto}
+#ui .tt-panel.open{display:flex}
+#ui .tt-panel header{display:flex;justify-content:space-between;align-items:center;font:900 12px system-ui,sans-serif;color:#25f4ee}
+#ui .tt-panel header button{border:0;background:#ffffff22;color:#fff;border-radius:8px;padding:2px 8px;cursor:pointer;font:900 12px system-ui}
+#ui .tt-panel .grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#ui .tt-panel .grid button{padding:6px 6px;border-radius:9px;border:1.5px solid #ffffff33;background:#162b56;color:#fff;font:800 11px system-ui,sans-serif;cursor:pointer;text-align:center}
+#ui .tt-panel .grid button:active{transform:scale(.96)}
 #ui .events{position:absolute;left:50%;top:calc(74px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;pointer-events:none}
 #ui .events i{font:900 11px system-ui,sans-serif;font-style:normal;color:#fff;padding:2px 8px;border-radius:10px;background:#0b1630dd;border:1.5px solid ${GOLD};text-shadow:0 1px 2px #000}
 #ui .minimap{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));width:150px;height:150px;border-radius:14px;border:2px solid #ffc83daa;background:#0b1630cc;box-shadow:0 3px 8px #0008;cursor:pointer;pointer-events:auto}
@@ -386,6 +394,8 @@ html[data-input=touch] #ui .recall{right:calc(184px + env(safe-area-inset-right)
   #ui .minimap{top:4px;left:4px;width:112px;height:112px;border-radius:10px}
   #ui .ping{left:4px;top:120px;font-size:10px;padding:2px 7px}
   #ui .tiktok{left:64px;top:120px;font-size:10px;padding:2px 7px}
+  #ui .tt-test-btn{left:138px;top:120px;font-size:10px;padding:2px 6px}
+  #ui .tt-panel{left:4px;top:146px;width:220px;padding:8px}
   #ui .score{top:4px;padding:2px 6px;gap:6px;font-size:15px;border-radius:12px}
   #ui .score b{min-width:28px;padding:1px 6px}
   #ui .score span{font-size:12px;min-width:40px}
@@ -485,6 +495,45 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   const pingEl = document.createElement("div");
   pingEl.className = "ping";
   pingEl.innerHTML = `<i></i><span>-- ms</span>`;
+  const ttTestBtn = document.createElement("button");
+  ttTestBtn.type = "button";
+  ttTestBtn.className = "tt-test-btn hit";
+  ttTestBtn.textContent = "🧪 Probar";
+  const ttPanel = document.createElement("div");
+  ttPanel.className = "tt-panel hit";
+  const TT_TESTS = [
+    { label: "☄️ Meteoritos (2m)", ev: { type: "meteorRain", user: "Prueba", gift: "Meteoros", dur: 120 } },
+    { label: "🌋 Terremoto (1m)", ev: { type: "earthquake", user: "Prueba", gift: "Terremoto", dur: 60 } },
+    { label: "🪙 Fiebre Oro (45s)", ev: { type: "goldRush", user: "Prueba", gift: "Cofre", dur: 45 } },
+    { label: "⚡ Furia (45s)", ev: { type: "frenzy", user: "Prueba", gift: "Rayo", dur: 45 } },
+    { label: "🔥 Buffs (20s)", ev: { type: "buff", user: "Prueba", gift: "Rosa" } },
+    { label: "💚 Curar equipo", ev: { type: "heal", user: "Prueba" } },
+    { label: "🛡️ Minions Azul", ev: { type: "minions", team: "blue", user: "Prueba" } },
+    { label: "👹 Minions Rojo", ev: { type: "minions", team: "red", user: "Prueba" } },
+    { label: "🐢 Tortuga", ev: { type: "turtle", user: "Prueba", gift: "Tortuga" } },
+    { label: "🐉 Señor del Río", ev: { type: "boss", user: "Prueba", gift: "Dragón" } },
+  ];
+  ttPanel.innerHTML = `<header><span>🧪 Probar eventos TikTok</span><button type="button" data-tt-close>✕</button></header><div class="grid">${TT_TESTS.map((x, i) => `<button type="button" data-tt-idx="${i}">${x.label}</button>`).join("")}</div>`;
+  ttTestBtn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    ttPanel.classList.toggle("open");
+  });
+  ttPanel.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.target.closest("[data-tt-close]")) {
+      ttPanel.classList.remove("open");
+      return;
+    }
+    const idx = e.target.closest("[data-tt-idx]")?.dataset.ttIdx;
+    if (idx == null) return;
+    const item = TT_TESTS[Number(idx)];
+    if (!item) return;
+    sound.cue("click");
+    if (net && isHost) net.testTikTok(item.ev.type, item.ev.team);
+    else handleTikTokEvent(item.ev);
+  });
   const tiktokEl = document.createElement("button");
   tiktokEl.type = "button";
   tiktokEl.className = "tiktok hit";
@@ -589,7 +638,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   addEventListener("keydown", (e) => {
     if (e.code === "Escape" && hud.style.display !== "none") settingsPanel.toggle();
   });
-  hud.append(hint, deadText, skillBar, banner, goldBtn, slots, shop, minimap, pingEl, tiktokEl, score, kdaEl, eventsEl, autoTag, buffBar, recallBtn, channel, endScreen, cfgBtn);
+  hud.append(hint, deadText, skillBar, banner, goldBtn, slots, shop, minimap, pingEl, tiktokEl, ttTestBtn, ttPanel, score, kdaEl, eventsEl, autoTag, buffBar, recallBtn, channel, endScreen, cfgBtn);
   hud.style.display = "none";
   let bannerTime = 0;
   function say(text, seconds = 3) {
@@ -1281,11 +1330,15 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       bindTikTokRoom(net);
       tiktokNet = net;
       tiktokEl.style.display = isHost ? "flex" : "none";
+      ttTestBtn.style.display = isHost ? "flex" : "none";
+      ttPanel.classList.remove("open");
       tiktokEl.textContent = "🎵 TikTok";
       if (lineup.tiktokUser && isHost) connectTikTokChannel(lineup.tiktokUser, lineup.serverUrl);
     } else {
       tiktokNet = null;
       tiktokEl.style.display = "flex";
+      ttTestBtn.style.display = "flex";
+      ttPanel.classList.remove("open");
       tiktokEl.classList.remove("live");
       tiktokEl.textContent = "🎵 TikTok";
       if (lineup.tiktokUser) connectTikTokChannel(lineup.tiktokUser, lineup.serverUrl);
@@ -1369,6 +1422,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     }
     isHost = true;
     resetMapEvents();
+    ttPanel.classList.remove("open");
     match = null;
   }
 
