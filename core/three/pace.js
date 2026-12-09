@@ -53,8 +53,8 @@ export function paceOf(declared) {
 /** Quality steps from the full pixel ratio: the resolution down to six tenths, then no shadows. */
 export function qualitySteps(fullRatio) {
   return [
-    ...[1, 0.9, 0.8, 0.7, 0.6].map((scale) => ({ ratio: fullRatio * scale, shadows: true })),
-    { ratio: fullRatio * 0.6, shadows: false },
+    ...[1, 0.92, 0.85].map((scale) => ({ ratio: Math.max(1.25, fullRatio * scale), shadows: true })),
+    { ratio: Math.max(1.25, fullRatio * 0.85), shadows: false },
   ];
 }
 

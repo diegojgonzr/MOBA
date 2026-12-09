@@ -61,7 +61,7 @@ export function createAudio() {
       void context.resume();
     }
   };
-  for (const event of ["pointerdown", "keydown", "touchstart"]) {
+  for (const event of ["pointerdown", "mousedown", "click", "keydown", "touchstart"]) {
     window.addEventListener(event, unlock, { capture: true });
   }
 

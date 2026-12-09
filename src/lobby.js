@@ -181,6 +181,7 @@ export function createLobby({ ui, sound, onDone, preview, openSettings }) {
         <button class="tab on" data-net="online">Multijugador</button>
         <button class="tab" data-net="offline">Solo vs IA</button>
         <input data-el="server" type="text" placeholder="wss://moba-1-enhz.onrender.com" />
+        <input data-el="tiktok" type="text" placeholder="TikTok @usuario (opcional)" />
       </div>
       <button class="big blue" data-go="search">Buscar partida</button>
       <button class="ghost" data-go="start">Volver</button>
@@ -221,10 +222,12 @@ export function createLobby({ ui, sound, onDone, preview, openSettings }) {
   let online = true;
   let net = null;
   el("server").value = defaultServerUrl();
+  el("tiktok").value = localStorage.getItem("moba.tiktok") || "";
   function drawModes() {
     for (const b of root.querySelectorAll("[data-mode]")) b.classList.toggle("sel", b.dataset.mode === mode);
     for (const b of root.querySelectorAll("[data-net]")) b.classList.toggle("on", (b.dataset.net === "online") === online);
     el("server").style.display = online ? "" : "none";
+    el("tiktok").style.display = online ? "" : "none";
     el("modename").textContent = `${MODES[mode].name} · ${MODES[mode].desc}`;
   }
   drawModes();
@@ -351,10 +354,13 @@ export function createLobby({ ui, sound, onDone, preview, openSettings }) {
           }
         });
         conn.room.onMessage("startMatch", (lineup) => {
+          const tiktokUser = el("tiktok").value.trim();
+          localStorage.setItem("moba.tiktok", tiktokUser);
           hide();
           onDone({
             mode: lineup.mode,
             net: conn,
+            tiktokUser,
             isHost: lineup.hostId === conn.sessionId,
             sessionId: conn.sessionId,
             blue: lineup.blue.map((s) => ({ ...s, isPlayer: s.sessionId === conn.sessionId })),

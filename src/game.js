@@ -349,6 +349,8 @@ html[data-input=touch] #ui .recall{right:calc(184px + env(safe-area-inset-right)
 #ui .ping i{width:7px;height:7px;border-radius:50%;background:#7dff8a;display:block}
 #ui .ping.mid i{background:${GOLD}}
 #ui .ping.bad i{background:#ff6b5b}
+#ui .tiktok{position:absolute;left:calc(74px + env(safe-area-inset-left));top:calc(166px + env(safe-area-inset-top));display:none;align-items:center;gap:4px;padding:3px 9px;border-radius:10px;background:#0b1630cc;border:1.5px solid #ff2a6d88;font:800 11px system-ui,sans-serif;color:#ffe6f0;box-shadow:0 2px 6px #0006;cursor:pointer;pointer-events:auto}
+#ui .tiktok.live{border-color:#25f4ee;color:#d6fffe}
 #ui .minimap{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));width:150px;height:150px;border-radius:14px;border:2px solid #ffc83daa;background:#0b1630cc;box-shadow:0 3px 8px #0008;cursor:pointer;pointer-events:auto}
 #ui .score{position:absolute;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:4px 8px;border-radius:16px;background:#0b1630dd;border:2px solid #ffffff33;font:900 20px system-ui,sans-serif;color:#fff;box-shadow:0 3px 8px #0008}
 #ui .score b{min-width:38px;text-align:center;padding:2px 8px;border-radius:10px}
@@ -380,6 +382,7 @@ html[data-input=touch] #ui .recall{right:calc(184px + env(safe-area-inset-right)
 @media (max-height:540px){
   #ui .minimap{top:4px;left:4px;width:112px;height:112px;border-radius:10px}
   #ui .ping{left:4px;top:120px;font-size:10px;padding:2px 7px}
+  #ui .tiktok{left:64px;top:120px;font-size:10px;padding:2px 7px}
   #ui .score{top:4px;padding:2px 6px;gap:6px;font-size:15px;border-radius:12px}
   #ui .score b{min-width:28px;padding:1px 6px}
   #ui .score span{font-size:12px;min-width:40px}
@@ -410,6 +413,8 @@ html[data-input=touch] #ui .slots{right:calc(70px + env(safe-area-inset-right))}
 #touch .touch-button{position:absolute;overflow:hidden;border:3px solid ${GOLD} !important;background:radial-gradient(circle at 35% 30%,#5aa8ff,#16367a) !important;color:#fff !important;font:900 11px system-ui,sans-serif !important}
 #touch .touch-button[data-action=attack]{background:radial-gradient(circle at 35% 30%,#ff9d6b,#8a2a16) !important}
 `;
+
+export const pace = { pixelRatio: 2, frameRate: "display" };
 
 export function createGame({ scene, camera, lighting, state, flow, input, audio, tuning, things, ui }) {
   const sound = createSound(audio);
@@ -474,6 +479,22 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   const pingEl = document.createElement("div");
   pingEl.className = "ping";
   pingEl.innerHTML = `<i></i><span>-- ms</span>`;
+  const tiktokEl = document.createElement("button");
+  tiktokEl.type = "button";
+  tiktokEl.className = "tiktok hit";
+  tiktokEl.textContent = "🎵 TikTok";
+  tiktokEl.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!net || !isHost) return;
+    const cur = localStorage.getItem("moba.tiktok") || "";
+    const u = prompt("Usuario de TikTok Live (@usuario, vacío para desconectar):", cur);
+    if (u === null) return;
+    const clean = u.trim();
+    localStorage.setItem("moba.tiktok", clean);
+    if (clean) net.connectTikTok(clean);
+    else net.disconnectTikTok();
+  });
   const buffBar = document.createElement("div");
   buffBar.className = "buffs";
   let buffText = "";
@@ -517,7 +538,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   addEventListener("keydown", (e) => {
     if (e.code === "Escape" && hud.style.display !== "none") settingsPanel.toggle();
   });
-  hud.append(hint, deadText, skillBar, banner, goldBtn, slots, shop, minimap, pingEl, score, kdaEl, autoTag, buffBar, recallBtn, channel, endScreen, cfgBtn);
+  hud.append(hint, deadText, skillBar, banner, goldBtn, slots, shop, minimap, pingEl, tiktokEl, score, kdaEl, autoTag, buffBar, recallBtn, channel, endScreen, cfgBtn);
   hud.style.display = "none";
   let bannerTime = 0;
   function say(text, seconds = 3) {
@@ -1175,6 +1196,28 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         remoteInputs.delete(sessionId);
         if (hostId === lineup.sessionId) isHost = true;
       });
+      net.room.onMessage("tiktokStatus", (st) => {
+        tiktokEl.classList.toggle("live", st.status === "connected");
+        if (st.status === "connected") {
+          tiktokEl.textContent = `🎵 @${st.username}`;
+          say(`TikTok Live conectado a @${st.username}`, 2.5);
+        } else if (st.status === "connecting") {
+          tiktokEl.textContent = `🎵 Conectando…`;
+        } else if (st.status === "error") {
+          tiktokEl.textContent = `🎵 TikTok`;
+          say(`TikTok: ${st.error || "No conectado"}`, 3);
+        } else {
+          tiktokEl.textContent = `🎵 TikTok`;
+        }
+      });
+      net.room.onMessage("tiktokEvent", (ev) => {
+        handleTikTokEvent(ev);
+      });
+      tiktokEl.style.display = isHost ? "flex" : "none";
+      tiktokEl.textContent = "🎵 TikTok";
+      if (lineup.tiktokUser && isHost) net.connectTikTok(lineup.tiktokUser);
+    } else {
+      tiktokEl.style.display = "none";
     }
     player = heroes.find((h) => h.isPlayer);
     setCameraYaw(CAM_YAW + (player?.team === "red" ? Math.PI : 0));
@@ -3293,6 +3336,57 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   else {
     sound.softMusic(true);
     lobby.show("start");
+  }
+
+  function handleTikTokEvent(ev) {
+    if (!match || !scenery || ended) return;
+    const team = ev.team || player?.team || "blue";
+    if (ev.type === "minions") {
+      say(`🎵 @${ev.user}: ¡Refuerzos para ${team === "blue" ? "Azul" : "Rojo"}!`, 2.2);
+      if (isHost) {
+        const lane = scenery.lanes[0];
+        const maxHp = tuning.get("minion.hp");
+        for (let i = 0; i < 3; i++) {
+          const off = (i - 1) * 1.3;
+          const s = team === "blue" ? 7 + i * 0.8 : lane.length - 7 - i * 0.8;
+          const unit = { id: nextMinionId++, kind: "minion", team, radius: 0.4, maxHp, hp: maxHp, atk: 0, lane, off, gone: 0 };
+          const obj = buildMinion(team, unit);
+          obj.position.copy(laneSpot(lane, s, off));
+          const d = dirAt(lane, s);
+          obj.rotation.y = team === "blue" ? Math.atan2(d.x, d.z) : Math.atan2(-d.x, -d.z);
+          scene.add(obj);
+          addUnit(unit);
+          makeBar(unit, `${team} mini`, "");
+          unit.lift = 1.8;
+          minions.push(unit);
+        }
+      }
+    } else if (ev.type === "heal") {
+      say(`🎵 @${ev.user} curó al equipo`, 2.2);
+      if (isHost) {
+        for (const h of heroes) {
+          if (h.alive && h.team === team) {
+            h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.25);
+            ring(h.obj.position, 2, "#7dff8a", 0.6);
+          }
+        }
+      }
+    } else if (ev.type === "like") {
+      say(`🎵 +25 likes de @${ev.user} (+15 oro)`, 2);
+      if (isHost) {
+        for (const h of heroes) if (h.alive && h.team === team) giveGold(h, 15, h.obj.position);
+      }
+    } else if (ev.type === "buff") {
+      say(`🎁 @${ev.user} envió ${ev.gift} (¡Buff!)`, 2.5);
+      if (isHost && player?.alive) {
+        player.buffs.red = Math.max(player.buffs.red ?? 0, 20);
+        player.buffs.blue = Math.max(player.buffs.blue ?? 0, 20);
+        ring(player.obj.position, 2.2, GOLD, 0.7);
+      }
+    } else if (ev.type === "turtle" || ev.type === "boss") {
+      say(`🎁 @${ev.user} envió ${ev.gift} (¡Jefe aliado!)`, 3);
+      if (isHost) spawnSummon(ev.type, team);
+    }
   }
 
   function buildNetState() {

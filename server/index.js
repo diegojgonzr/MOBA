@@ -4,6 +4,7 @@ import http from "node:http";
 import os from "node:os";
 import { Server, Room } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
+import { TikTokLiveConnection, WebcastEvent } from "tiktok-live-connector";
 import { MODES } from "../src/map.js";
 import { HEROES, ROLES } from "../src/heroes.js";
 
@@ -32,6 +33,9 @@ class MobaRoom extends Room {
     this.turnTimer = null;
     this.turnLeft = 15;
     this.waitTimer = null;
+    this.tiktok = null;
+    this.tiktokUser = "";
+    this.tiktokLikes = 0;
 
     this.setMetadata({ mode: this.mode, phase: this.phase });
 
@@ -71,6 +75,94 @@ class MobaRoom extends Room {
     this.onMessage("ping", (client, t) => {
       client.send("pong", t);
     });
+
+    this.onMessage("tiktokConnect", (client, data) => {
+      if (client.sessionId !== this.hostId) return;
+      const username = String(data?.username || "").trim().replace(/^@+/, "");
+      if (!username) return;
+      this.connectTikTok(username);
+    });
+
+    this.onMessage("tiktokDisconnect", (client) => {
+      if (client.sessionId !== this.hostId) return;
+      this.disconnectTikTok();
+    });
+
+    this.onMessage("tiktokTest", (client, data) => {
+      if (client.sessionId !== this.hostId) return;
+      const kind = data?.type || "minions";
+      this.broadcast("tiktokEvent", { type: kind, team: data?.team || "blue", user: "TikTokDemo", gift: data?.gift || "Rosa" });
+    });
+  }
+
+  async connectTikTok(username) {
+    this.disconnectTikTok();
+    this.tiktokUser = username;
+    this.tiktokLikes = 0;
+    this.broadcast("tiktokStatus", { status: "connecting", username });
+    const conn = new TikTokLiveConnection(username, { processInitialData: false });
+    this.tiktok = conn;
+
+    conn.on(WebcastEvent.CHAT, (data) => {
+      const text = String(data?.comment || "").trim().toLowerCase();
+      const user = data?.user?.nickname || data?.user?.uniqueId || "Espectador";
+      if (text.includes("!azul")) this.broadcast("tiktokEvent", { type: "minions", team: "blue", user });
+      else if (text.includes("!rojo")) this.broadcast("tiktokEvent", { type: "minions", team: "red", user });
+      else if (text.includes("!curar") || text.includes("!heal")) this.broadcast("tiktokEvent", { type: "heal", user });
+    });
+
+    conn.on(WebcastEvent.LIKE, (data) => {
+      const user = data?.user?.nickname || data?.user?.uniqueId || "Fan";
+      this.tiktokLikes += Number(data?.likeCount || 1);
+      if (this.tiktokLikes >= 25) {
+        this.tiktokLikes = 0;
+        this.broadcast("tiktokEvent", { type: "like", user, count: 25 });
+      }
+    });
+
+    conn.on(WebcastEvent.FOLLOW, (data) => {
+      const user = data?.user?.nickname || data?.user?.uniqueId || "Nuevo seguidor";
+      this.broadcast("tiktokEvent", { type: "heal", user, follow: true });
+    });
+
+    conn.on(WebcastEvent.GIFT, (data) => {
+      if (data?.giftType === 1 && !data?.repeatEnd) return;
+      const user = data?.user?.nickname || data?.user?.uniqueId || "Espectador";
+      const gift = data?.giftName || "Regalo";
+      const diamonds = Number(data?.diamondCount || 1) * Number(data?.repeatCount || 1);
+      if (diamonds >= 10) this.broadcast("tiktokEvent", { type: "boss", user, gift, diamonds });
+      else if (diamonds >= 5) this.broadcast("tiktokEvent", { type: "turtle", user, gift, diamonds });
+      else this.broadcast("tiktokEvent", { type: "buff", user, gift, diamonds });
+    });
+
+    conn.on(WebcastEvent.STREAM_END, () => {
+      this.disconnectTikTok();
+    });
+
+    try {
+      await conn.connect();
+      if (this.tiktok === conn) {
+        this.broadcast("tiktokStatus", { status: "connected", username });
+      }
+    } catch (err) {
+      if (this.tiktok === conn) {
+        this.tiktok = null;
+        this.broadcast("tiktokStatus", { status: "error", username, error: err?.message || "No se pudo conectar (¿está en directo?)" });
+      }
+    }
+  }
+
+  disconnectTikTok() {
+    if (this.tiktok) {
+      try {
+        this.tiktok.disconnect();
+      } catch {}
+      this.tiktok = null;
+    }
+    if (this.tiktokUser) {
+      this.tiktokUser = "";
+      this.broadcast("tiktokStatus", { status: "disconnected", username: "" });
+    }
   }
 
   onJoin(client, options) {
@@ -114,6 +206,7 @@ class MobaRoom extends Room {
   }
 
   onDispose() {
+    this.disconnectTikTok();
     this.turnTimer?.clear();
     this.waitTimer?.clear();
   }
