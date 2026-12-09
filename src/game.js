@@ -3546,7 +3546,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     if (ev.type === "minions") {
       say(`🎵 @${ev.user}: ¡Refuerzos para ${team === "blue" ? "Azul" : "Rojo"}!`, 2.2);
       if (isHost) {
-        const lane = scenery.lanes[0];
+        const lane = scenery.lanes[Math.floor(Math.random() * scenery.lanes.length)];
         for (let i = 0; i < 3; i++) {
           const off = (i - 1) * 1.3;
           const s = team === "blue" ? 7 + i * 0.8 : lane.length - 7 - i * 0.8;
