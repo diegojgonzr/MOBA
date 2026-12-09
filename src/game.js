@@ -1806,24 +1806,27 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     });
     return g;
   }
+  function spawnMinionUnit(team, lane, s, off) {
+    const maxHp = tuning.get("minion.hp");
+    const unit = { id: nextMinionId++, kind: "minion", team, radius: 0.4, maxHp, hp: maxHp, atk: 0, lane, off, gone: 0 };
+    const obj = buildMinion(team, unit);
+    unit.obj = obj;
+    obj.position.copy(laneSpot(lane, s, off));
+    const d = dirAt(lane, s);
+    obj.rotation.y = team === "blue" ? Math.atan2(d.x, d.z) : Math.atan2(-d.x, -d.z);
+    scene.add(obj);
+    addUnit(unit);
+    makeBar(unit, `${team} mini`, "");
+    unit.lift = 1.8;
+    minions.push(unit);
+  }
   function spawnWave() {
     const n = tuning.get("wave.size");
     for (const lane of scenery.lanes) for (const team of ["blue", "red"]) {
       for (let i = 0; i < n; i++) {
-        const maxHp = tuning.get("minion.hp");
         const off = (i - (n - 1) / 2) * 1.3;
         const s = team === "blue" ? 7 + i * 0.8 : lane.length - 7 - i * 0.8;
-        const unit = { id: nextMinionId++, kind: "minion", team, radius: 0.4, maxHp, hp: maxHp, atk: 0, lane, off, gone: 0 };
-        const obj = buildMinion(team, unit);
-        unit.obj = obj;
-        obj.position.copy(laneSpot(lane, s, off));
-        const d = dirAt(lane, s);
-        obj.rotation.y = team === "blue" ? Math.atan2(d.x, d.z) : Math.atan2(-d.x, -d.z);
-        scene.add(obj);
-        addUnit(unit);
-        makeBar(unit, `${team} mini`, "");
-        unit.lift = 1.8;
-        minions.push(unit);
+        spawnMinionUnit(team, lane, s, off);
       }
     }
   }
@@ -3544,20 +3547,10 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       say(`🎵 @${ev.user}: ¡Refuerzos para ${team === "blue" ? "Azul" : "Rojo"}!`, 2.2);
       if (isHost) {
         const lane = scenery.lanes[0];
-        const maxHp = tuning.get("minion.hp");
         for (let i = 0; i < 3; i++) {
           const off = (i - 1) * 1.3;
           const s = team === "blue" ? 7 + i * 0.8 : lane.length - 7 - i * 0.8;
-          const unit = { id: nextMinionId++, kind: "minion", team, radius: 0.4, maxHp, hp: maxHp, atk: 0, lane, off, gone: 0 };
-          const obj = buildMinion(team, unit);
-          obj.position.copy(laneSpot(lane, s, off));
-          const d = dirAt(lane, s);
-          obj.rotation.y = team === "blue" ? Math.atan2(d.x, d.z) : Math.atan2(-d.x, -d.z);
-          scene.add(obj);
-          addUnit(unit);
-          makeBar(unit, `${team} mini`, "");
-          unit.lift = 1.8;
-          minions.push(unit);
+          spawnMinionUnit(team, lane, s, off);
         }
       }
     } else if (ev.type === "heal") {
