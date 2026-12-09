@@ -3373,7 +3373,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         revive(h);
         if (h === player) clearCameraOverride();
       }
-      if (h.alive) h.anim.base(h.netMoving ? h.def.anims.run : h.def.anims.idle);
+      if (h.alive && h !== player) h.anim.base(h.netMoving ? h.def.anims.run : h.def.anims.idle);
     });
     const structs = [...units].filter((u) => u.kind === "tower" || u.kind === "core");
     snap.st?.forEach((st, i) => {
@@ -3426,10 +3426,31 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         return;
       }
       if (!isHost && net) {
+        const stick = input.vector();
+        const move = SCREEN_RIGHT.clone().multiplyScalar(stick.x).addScaledVector(SCREEN_UP, stick.y);
+        const localMoving = player.alive && move.lengthSq() > 0.0001 && !player.recall && player.stun <= 0;
+        if (localMoving) {
+          clearMoveOrder();
+          player.obj.position.addScaledVector(move.clone().normalize(), speedOf(player) * Math.min(1, move.length()) * delta);
+          keepInside(player.obj.position);
+          faceTo(player.obj, move, delta);
+          player.anim.base(player.def.anims.run);
+        } else if (player.alive) {
+          player.anim.base(player.netMoving ? player.def.anims.run : player.def.anims.idle);
+        }
         for (const h of heroes) {
           h.anim.update(delta);
-          if (h.netPos) h.obj.position.lerp(h.netPos, Math.min(1, delta * 14));
-          if (h.netRot != null) h.obj.rotation.y = h.netRot;
+          if (h === player) {
+            if (h.netPos) {
+              const distSq = h.obj.position.distanceToSquared(h.netPos);
+              if (distSq > 25) h.obj.position.copy(h.netPos);
+              else if (!localMoving) h.obj.position.lerp(h.netPos, Math.min(1, delta * 10));
+              else if (distSq > 1.5) h.obj.position.lerp(h.netPos, Math.min(1, delta * 3));
+            }
+          } else {
+            if (h.netPos) h.obj.position.lerp(h.netPos, Math.min(1, delta * 14));
+            if (h.netRot != null) h.obj.rotation.y = h.netRot;
+          }
         }
         for (const m of minions) {
           m.anim.update(delta);

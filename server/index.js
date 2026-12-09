@@ -228,7 +228,7 @@ class MobaRoom extends Room {
 const server = http.createServer();
 
 const gameServer = new Server({
-  transport: new WebSocketTransport({ server }),
+  transport: new WebSocketTransport({ server, perMessageDeflate: false }),
 });
 
 gameServer.define("moba", MobaRoom);
