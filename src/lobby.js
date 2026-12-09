@@ -180,7 +180,7 @@ export function createLobby({ ui, sound, onDone, preview, openSettings }) {
       <div class="mp-box">
         <button class="tab on" data-net="online">Multijugador</button>
         <button class="tab" data-net="offline">Solo vs IA</button>
-        <input data-el="server" type="text" placeholder="wss://moba-8odq.onrender.com" />
+        <input data-el="server" type="text" placeholder="wss://moba-1-enhz.onrender.com" />
       </div>
       <button class="big blue" data-go="search">Buscar partida</button>
       <button class="ghost" data-go="start">Volver</button>

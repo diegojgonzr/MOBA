@@ -3338,13 +3338,20 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   }
   function applyNetState(snap) {
     if (!match || !snap) return;
+    const dt = Math.max(0.03, Math.min(0.25, snap.t - (match.time || snap.t) || 0.066));
     match.time = snap.t;
     match.kills = snap.k;
     if (snap.win && !ended) finish(snap.win === player?.team);
     snap.h?.forEach((sh, i) => {
       const h = heroes[i];
       if (!h) return;
-      h.netPos = new THREE.Vector3(sh.x, sh.y, sh.z);
+      if (!h.netPos) h.netPos = new THREE.Vector3(sh.x, sh.y, sh.z);
+      else {
+        if (!h.netVel) h.netVel = new THREE.Vector3();
+        h.netVel.set((sh.x - h.netPos.x) / dt, 0, (sh.z - h.netPos.z) / dt);
+        if (h.netVel.lengthSq() > 144) h.netVel.set(0, 0, 0);
+        h.netPos.set(sh.x, sh.y, sh.z);
+      }
       h.netRot = sh.ry;
       if (h.obj.position.distanceToSquared(h.netPos) > 100) h.obj.position.copy(h.netPos);
       const wasAlive = h.alive;
@@ -3400,7 +3407,13 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       }
       m.hp = sm.hp;
       m.maxHp = sm.mhp;
-      m.netPos = new THREE.Vector3(sm.x, 0, sm.z);
+      if (!m.netPos) m.netPos = new THREE.Vector3(sm.x, 0, sm.z);
+      else {
+        if (!m.netVel) m.netVel = new THREE.Vector3();
+        m.netVel.set((sm.x - m.netPos.x) / dt, 0, (sm.z - m.netPos.z) / dt);
+        if (m.netVel.lengthSq() > 64) m.netVel.set(0, 0, 0);
+        m.netPos.set(sm.x, 0, sm.z);
+      }
       m.netRot = sm.ry;
     }
     for (let i = minions.length - 1; i >= 0; i--) {
@@ -3443,18 +3456,24 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
           if (h === player) {
             if (h.netPos) {
               const distSq = h.obj.position.distanceToSquared(h.netPos);
-              if (distSq > 25) h.obj.position.copy(h.netPos);
-              else if (!localMoving) h.obj.position.lerp(h.netPos, Math.min(1, delta * 10));
-              else if (distSq > 1.5) h.obj.position.lerp(h.netPos, Math.min(1, delta * 3));
+              if (distSq > 36) h.obj.position.copy(h.netPos);
+              else if (!localMoving) h.obj.position.lerp(h.netPos, Math.min(1, delta * 8));
+              else if (distSq > 12) h.obj.position.lerp(h.netPos, Math.min(1, delta * 2.5));
             }
           } else {
-            if (h.netPos) h.obj.position.lerp(h.netPos, Math.min(1, delta * 14));
+            if (h.netPos) {
+              if (h.netVel && h.alive) h.netPos.addScaledVector(h.netVel, delta);
+              h.obj.position.lerp(h.netPos, Math.min(1, delta * 12));
+            }
             if (h.netRot != null) h.obj.rotation.y = h.netRot;
           }
         }
         for (const m of minions) {
           m.anim.update(delta);
-          if (m.netPos) m.obj.position.lerp(m.netPos, Math.min(1, delta * 14));
+          if (m.netPos) {
+            if (m.netVel) m.netPos.addScaledVector(m.netVel, delta);
+            m.obj.position.lerp(m.netPos, Math.min(1, delta * 12));
+          }
           if (m.netRot != null) m.obj.rotation.y = m.netRot;
         }
         if (input.pressed("shop")) toggleShop();
@@ -3569,7 +3588,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       }
       if (net && isHost) {
         netSendTimer += delta;
-        if (netSendTimer >= 0.05) {
+        if (netSendTimer >= 0.066) {
           netSendTimer = 0;
           net.sendState(buildNetState());
         }

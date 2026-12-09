@@ -1,8 +1,8 @@
 // Cliente Colyseus para matchmaking, draft y sincronización en partida.
 import { Client } from "@colyseus/sdk";
 
-export const DEFAULT_SERVER = "wss://moba-8odq.onrender.com";
-const STORAGE_KEY = "moba.server.v2";
+export const DEFAULT_SERVER = "wss://moba-1-enhz.onrender.com";
+const STORAGE_KEY = "moba.server.v3";
 
 export function defaultServerUrl() {
   return localStorage.getItem(STORAGE_KEY) || DEFAULT_SERVER;
