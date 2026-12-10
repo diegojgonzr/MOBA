@@ -514,7 +514,11 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     { label: "👑 Modo Titán (30s)", ev: { type: "titanMode", user: "Prueba", gift: "Corona", dur: 30 } },
     { label: "👼 Resurrección", ev: { type: "reviveAll", user: "Prueba", gift: "Fénix" } },
     { label: "🧛 Robo de Vida (30s)", ev: { type: "vampire", user: "Prueba", gift: "Murciélago", dur: 30 } },
-    { label: "⚔️ Mega Oleada", ev: { type: "chaosWave", user: "Prueba", gift: "Ejército" } },
+    { label: "⚔️ Mega Oleada Aliada", ev: { type: "chaosWave", team: "ally", user: "Prueba", gift: "Ejército Aliado" } },
+    { label: "🔥 Mega Oleada Enemiga", ev: { type: "chaosWave", team: "enemy", user: "Prueba", gift: "Ejército Enemigo" } },
+    { label: "🐌 Pantano Enemigo (25s)", ev: { type: "enemySlow", user: "Prueba", gift: "Pantano", dur: 25 } },
+    { label: "💰 +250 Oro Aliado", ev: { type: "megaGold", user: "Prueba", gift: "Tesoro" } },
+    { label: "🎁 Caja Misteriosa", ev: { type: "mysteryBox", user: "Prueba", gift: "Caja Misteriosa" } },
     { label: "💣 Mega Bombardeo", ev: { type: "nuke", user: "Prueba", gift: "Bomba" } },
     { label: "🔥 Buffs (20s)", ev: { type: "buff", user: "Prueba", gift: "Rosa" } },
     { label: "💚 Curar equipo", ev: { type: "heal", user: "Prueba" } },
@@ -541,8 +545,10 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     const item = TT_TESTS[Number(idx)];
     if (!item) return;
     sound.cue("click");
-    if (net && isHost) net.testTikTok(item.ev.type, item.ev.team);
-    else handleTikTokEvent(item.ev);
+    const allyTeam = player?.team || "blue";
+    const resolvedTeam = item.ev.team === "enemy" ? (allyTeam === "blue" ? "red" : "blue") : item.ev.team === "ally" ? allyTeam : item.ev.team;
+    if (net && isHost) net.testTikTok(item.ev.type, resolvedTeam);
+    else handleTikTokEvent({ ...item.ev, team: resolvedTeam });
   });
   const tiktokEl = document.createElement("button");
   tiktokEl.type = "button";
@@ -3495,7 +3501,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     lobby.show("start");
   }
 
-  const mapEvents = { meteorRain: 0, earthquake: 0, goldRush: 0, frenzy: 0, iceAge: 0, lightningStorm: 0, noCooldown: 0, titanMode: 0, vampire: 0, mTick: 0, eTick: 0, iTick: 0, lTick: 0, vTick: 0 };
+  const mapEvents = { meteorRain: 0, earthquake: 0, goldRush: 0, frenzy: 0, iceAge: 0, lightningStorm: 0, noCooldown: 0, titanMode: 0, vampire: 0, enemySlow: 0, mTick: 0, eTick: 0, iTick: 0, lTick: 0, vTick: 0 };
   function resetMapEvents() {
     for (const k in mapEvents) mapEvents[k] = 0;
     for (const h of heroes) h.obj?.scale?.setScalar(1);
@@ -3512,6 +3518,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     if (mapEvents.noCooldown > 0) tags.push(`⏳ Sin Cooldown ${Math.ceil(mapEvents.noCooldown)}s`);
     if (mapEvents.titanMode > 0) tags.push(`👑 Titán ${Math.ceil(mapEvents.titanMode)}s`);
     if (mapEvents.vampire > 0) tags.push(`🧛 Vampiro ${Math.ceil(mapEvents.vampire)}s`);
+    if (mapEvents.enemySlow > 0) tags.push(`🐌 Pantano ${Math.ceil(mapEvents.enemySlow)}s`);
     const html = tags.map((x) => `<i>${x}</i>`).join("");
     if (eventsEl.innerHTML !== html) eventsEl.innerHTML = html;
   }
@@ -3629,10 +3636,19 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         }
       }
     }
+    if (mapEvents.enemySlow > 0) {
+      mapEvents.enemySlow = Math.max(0, mapEvents.enemySlow - delta);
+      for (const u of units) {
+        if (!u.alive || u.kind === "tower" || u.kind === "core") continue;
+        if (u.team !== player?.team) u.slow = Math.max(u.slow ?? 0, 0.5);
+      }
+    }
   }
   function handleTikTokEvent(ev) {
     if (!match || !scenery || ended) return;
-    const team = ev.team || player?.team || "blue";
+    const allyTeam = player?.team || "blue";
+    const enemyTeam = allyTeam === "blue" ? "red" : "blue";
+    const team = ev.team === "enemy" ? enemyTeam : ev.team === "ally" ? allyTeam : (ev.team || allyTeam);
     if (ev.type === "minions") {
       say(`🎵 @${ev.user}: ¡Refuerzos para ${team === "blue" ? "Azul" : "Rojo"}!`, 2.2);
       if (isHost) {
@@ -3743,8 +3759,9 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       say(`🧛 @${ev.user} (${ev.gift || "Murciélago"}): ¡ROBO DE VIDA ACTIVO!`, 3);
       announceVoice("Vampire mode!");
     } else if (ev.type === "chaosWave") {
-      say(`⚔️ @${ev.user} (${ev.gift || "Ejército"}): ¡MEGA OLEADA EN LOS 3 CARRILES!`, 3);
-      announceVoice("Mega wave incoming!");
+      const label = team === "blue" ? "AZUL" : "ROJA";
+      say(`⚔️ @${ev.user} (${ev.gift || "Ejército"}): ¡MEGA OLEADA ${label} EN LOS 3 CARRILES!`, 3);
+      announceVoice(team === allyTeam ? "Mega wave incoming!" : "Enemy mega wave incoming!");
       if (isHost) {
         for (const lane of scenery.lanes) {
           for (let i = 0; i < 4; i++) {
@@ -3769,6 +3786,24 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
           zones.push({ at, s: { radius: 4.2, stun: 1.0, color: "#ff3d5a" }, t: 0, delay: 0.75, mesh, from: player, damage: 320 });
         }
       }
+    } else if (ev.type === "enemySlow") {
+      mapEvents.enemySlow = Math.max(mapEvents.enemySlow, ev.dur || 25);
+      say(`🐌 @${ev.user} (${ev.gift || "Pantano"}): ¡PANTANO ENEMIGO (25s)!`, 3);
+      announceVoice("Enemy slowed!");
+    } else if (ev.type === "megaGold") {
+      say(`💰 @${ev.user} (${ev.gift || "Tesoro"}): ¡+250 ORO PARA EL EQUIPO!`, 2.8);
+      announceVoice("Gold shower!");
+      if (isHost) {
+        for (const h of heroes) if (h.team === team) {
+          giveGold(h, 250, h.obj.position);
+          ring(h.obj.position, 2.2, GOLD, 0.7);
+        }
+      }
+    } else if (ev.type === "mysteryBox") {
+      const pool = ["meteorRain", "earthquake", "iceAge", "lightningStorm", "titanMode", "vampire", "nuke", "megaGold", "noCooldown"];
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      say(`🎁 @${ev.user}: ¡CAJA MISTERIOSA!`, 2);
+      handleTikTokEvent({ ...ev, type: pick, gift: "Caja Misteriosa" });
     }
   }
 
