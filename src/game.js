@@ -2840,10 +2840,19 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       ai.buyCheck = 2;
       buyFor(h);
     }
-    if (h.hp < h.maxHp * 0.3) ai.retreat = true;
-    if (ai.retreat && h.hp > h.maxHp * 0.9 && h.mana > maxManaOf(h) * 0.5) ai.retreat = false;
-    // Sin maná y lejos de casa también vuelve a recargar
-    if (h.mana < MANA_COST[0] && pos.distanceTo(home) > 30) ai.retreat = true;
+    const lowHpRatio = h.hp / h.maxHp;
+    const nearbyEnemies = heroes.filter((e) => e.alive && e.team !== h.team && e.obj.position.distanceTo(pos) < 9);
+    const nearbyAllies = heroes.filter((a) => a.alive && a.team === h.team && a.obj.position.distanceTo(pos) < 9).length;
+    const killable = nearbyEnemies.some((e) => !towerThreat(h.team, e.obj.position) && (e.hp < 90 || (e.hp / e.maxHp < 0.28 && e.hp < h.hp * 0.9)));
+    if (lowHpRatio < 0.16 && !nearbyEnemies.some((e) => e.hp < 85 && e.obj.position.distanceTo(pos) < 3.8)) {
+      ai.retreat = true;
+    } else if (lowHpRatio < 0.32) {
+      if (killable && !towerThreat(h.team, pos) && nearbyEnemies.length <= nearbyAllies) ai.retreat = false;
+      else ai.retreat = true;
+    }
+    if (ai.retreat && h.hp > h.maxHp * 0.88 && h.mana > maxManaOf(h) * 0.5) ai.retreat = false;
+    // Sin maná y vida media lejos de casa también vuelve a recargar
+    if (h.mana < MANA_COST[0] && lowHpRatio < 0.55 && pos.distanceTo(home) > 30 && !killable) ai.retreat = true;
     if (h.recall) return false;
     // Retirada lejos de la base y sin enemigos cerca: vuelve con el botón de base
     if (ai.retreat && pos.distanceTo(home) > 20 && !heroes.some((e) => e.alive && e.team !== h.team && e.obj.position.distanceTo(pos) < 10) && !towerThreat(h.team, pos)) {
@@ -2852,26 +2861,41 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     }
     ai.think -= delta;
     if (ai.think <= 0) {
-      ai.think = 0.3;
+      ai.think = 0.28;
       const prev = ai.target;
       ai.target = null;
       if (!ai.retreat) {
-        // Prioridad: héroes cerca que no estén bajo su torre; luego minions; luego estructuras.
-        const enemyHero = heroes.filter((e) => e.alive && e.team !== h.team && e.obj.position.distanceTo(pos) < 8 && !towerThreat(h.team, e.obj.position)).sort((a, b) => a.hp - b.hp)[0];
-        const jungle = enemyHero ? null : jungleTarget(h);
-        if (enemyHero) ai.target = enemyHero;
-        else if (jungle) ai.target = jungle;
-        else {
-          const t2 = nearestEnemy(h, 8);
-          if (t2 && (t2.kind === "minion" || !towerThreat(h.team, t2.obj.position) || t2.kind === "core")) ai.target = t2;
-          if (t2 && (t2.kind === "tower" || t2.kind === "core") && towerThreat(h.team, pos)) ai.target = null;
-          // No saltar de minion en minion: sigue con el que tenía mientras esté a su alcance.
-          if (prev?.alive && !isHero(prev) && ai.target && !isHero(ai.target) && prev.obj.position.distanceTo(pos) < 9 && !isProtected(prev)) ai.target = prev;
+        // Calcular el mejor objetivo independiente por puntuación (héroe bajo de vida, minions, torres seguras o jungla)
+        let best = null;
+        let bestScore = -Infinity;
+        for (const e of enemiesOf(h)) {
+          if (isProtected(e) || e.kind === "monster") continue;
+          const d = e.obj.position.distanceTo(pos);
+          if (d > 13) continue;
+          const underTower = !!towerThreat(h.team, e.obj.position);
+          let sc = 0;
+          if (isHero(e)) {
+            if (underTower && lowHpRatio < 0.65) continue;
+            sc = 22 + (1 - e.hp / e.maxHp) * 16 + (13 - d) * 0.9 - (underTower ? 22 : 0);
+          } else if (e.kind === "minion") {
+            if (underTower && towerThreat(h.team, pos)) continue;
+            sc = 11 + (e.hp < 95 ? 5 : 0) + (13 - d) * 0.6;
+          } else if (e.kind === "tower" || e.kind === "core") {
+            if (e.kind === "tower" && towerThreat(h.team, pos)) continue;
+            sc = (e.kind === "core" ? 18 : 13) + (13 - d) * 0.4;
+          }
+          if (e === prev) sc += 2.5;
+          if (sc > bestScore) {
+            bestScore = sc;
+            best = e;
+          }
         }
+        const jungle = best && isHero(best) ? null : jungleTarget(h);
+        ai.target = best && (isHero(best) || !jungle) ? best : jungle || best;
       }
       // Habilidades
       const tg = ai.target;
-      if (tg && Math.random() < 0.7) {
+      if (tg && Math.random() < 0.78) {
         const d = tg.obj.position.distanceTo(pos);
         const crowd = enemiesOf(h).filter((u) => u.kind === "minion" && u.obj.position.distanceTo(pos) < 4).length;
         for (const i of [2, 0, 1]) {
@@ -2883,7 +2907,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
           else if (s.type === "spin") use = (isHero(tg) && d < s.radius + 0.5) || crowd >= 3;
           else if (s.type === "execute") use = isHero(tg) && d < s.range + 0.5 && (tg.hp / tg.maxHp < 0.5 || i !== 2);
           else if (isHero(tg)) use = d < s.range;
-          else use = i < 2 && crowd >= 3 && d < s.range && Math.random() < 0.3;
+          else use = i < 2 && crowd >= 3 && d < s.range && Math.random() < 0.35;
           if (use && cast(h, i, tg)) break;
         }
         if (h.act) return false;
@@ -2910,23 +2934,23 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       ai.holding = false;
       return engage(h, ai.target, delta);
     }
-    // Sin objetivo: ir detrás de la oleada aliada de su carril, o esperar junto a su torre más adelantada.
-    const front = frontline(h.team, lane);
-    let gs;
-    if (front != null) gs = front - f * 3.5;
-    else {
-      const towers = [...units].filter((u) => u.kind === "tower" && u.alive && u.team === h.team && u.lane === lane.id).map((u) => progressOf(lane, u.obj.position).s);
-      gs = towers.length ? (f > 0 ? Math.max(...towers) : Math.min(...towers)) - f * 3 : f > 0 ? 6 : lane.length - 6;
+    // Avanzar de forma independiente por su carril sin devolverse cuando salen nuevos minions en base.
+    const enemyTowers = [...units]
+      .filter((u) => u.kind === "tower" && u.alive && u.team !== h.team && u.lane === lane.id)
+      .map((u) => ({ u, s: progressOf(lane, u.obj.position).s }))
+      .sort((a, b) => (f > 0 ? a.s - b.s : b.s - a.s));
+    let gs = f > 0 ? lane.length - 8 : 8;
+    if (enemyTowers.length) {
+      const nextT = enemyTowers[0];
+      const hasCover = minions.some((m) => m.alive && m.team === h.team && m.obj.position.distanceTo(nextT.u.obj.position) < nextT.u.range);
+      if (!hasCover) gs = nextT.s - f * (nextT.u.range + 2.5);
     }
     const spot = laneSpot(lane, gs, h.laneOff);
     const dist = flat(spot.clone().sub(pos)).length();
-    // Con margen: se para cerca del sitio y solo vuelve a andar cuando se ha quedado atrás.
-    if (ai.holding && dist < 3) return false;
+    if (ai.holding && dist < 2.5) return false;
     ai.holding = dist < 1;
     if (ai.holding) return false;
-    // Acompañando a los minions no los adelanta: camina a su paso cuando ya está cerca.
-    const pace = front != null && dist < 5 ? Math.min(speedOf(h), 3.2) : speedOf(h);
-    return walkLane(h, gs, delta, pace).moved;
+    return walkLane(h, gs, delta).moved;
   }
 
   /* ---------- volver a la base ---------- */
