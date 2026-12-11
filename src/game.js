@@ -2786,12 +2786,22 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     const pos = h.obj.position;
     const behindCore = (h.team === "blue" && pos.z > CORE_Z - 1.5 && s > 6) || (h.team === "red" && pos.z < -CORE_Z + 1.5 && s < lane.length - 6);
     const here = progressOf(lane, pos);
-    // Si está detrás de su propio nexo, rodearlo por un costado antes de entrar al carril.
-    const want = behindCore
-      ? new THREE.Vector3(pos.x >= 0 ? 5.5 : -5.5, 0, h.team === "blue" ? CORE_Z - 4 : -CORE_Z + 4)
-      : here.off > 4.5
+    let want;
+    if (behindCore) {
+      // Si está detrás de su propio nexo, rodearlo por un costado antes de entrar al carril.
+      want = new THREE.Vector3(pos.x >= 0 ? 5.5 : -5.5, 0, h.team === "blue" ? CORE_Z - 4 : -CORE_Z + 4);
+    } else if (scenery.mode === "battle" && here.off > 12) {
+      // Para cambiar de carril sin atascamiento en los árboles de jungla, cruzar por la base o por el río.
+      want = Math.abs(pos.z) >= 24
+        ? new THREE.Vector3(0, 0, pos.z > 0 ? CORE_Z - 6 : -CORE_Z + 6)
+        : Math.abs(pos.z) > 6
+          ? new THREE.Vector3(pos.x, 0, 0)
+          : laneSpot(lane, lane.length * 0.5, h.laneOff);
+    } else {
+      want = here.off > 4.5
         ? laneSpot(lane, THREE.MathUtils.clamp(here.s, 10, lane.length - 10), h.laneOff)
         : laneSpot(lane, s, h.laneOff);
+    }
     const goal = want.sub(pos).setY(0);
     const dist = goal.length();
     if (dist < 0.05) return { moved: false, dist };
@@ -2834,10 +2844,11 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       }
     }
   }
-  function laneNeedingHelp(h) {
+  function laneNeedingHelp(h, allowAnyActive = false) {
     if (scenery.lanes.length <= 1) return null;
+    const curId = h.ai?.roamLane || h.lane;
     for (const ln of scenery.lanes) {
-      if (ln.id === h.lane) continue;
+      if (ln.id === curId) continue;
       const towerDanger = [...units].some(
         (u) => u.kind === "tower" && u.alive && u.team === h.team && u.lane === ln.id &&
           heroes.some((e) => e.alive && e.team !== h.team && e.obj.position.distanceTo(u.obj.position) < 12),
@@ -2848,6 +2859,12 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
           heroes.some((e) => e.alive && e.team !== h.team && e.obj.position.distanceTo(a.obj.position) < 11),
       );
       if (allyNeed) return ln.id;
+    }
+    if (allowAnyActive) {
+      for (const ln of scenery.lanes) {
+        if (ln.id === curId) continue;
+        if (heroes.some((e) => e.alive && e.team !== h.team && progressOf(ln, e.obj.position).off < 9)) return ln.id;
+      }
     }
     return null;
   }
@@ -2899,13 +2916,13 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
           const underTower = !!towerThreat(h.team, e.obj.position);
           let sc = 0;
           if (isHero(e)) {
-            if (underTower && lowHpRatio < 0.65) continue;
-            sc = 22 + (1 - e.hp / e.maxHp) * 16 + (13 - d) * 0.9 - (underTower ? 22 : 0);
+            if (underTower && !(e.hp / e.maxHp < 0.25 && lowHpRatio > 0.75)) continue;
+            sc = 22 + (1 - e.hp / e.maxHp) * 16 + (13 - d) * 0.9 - (underTower ? 18 : 0);
           } else if (e.kind === "minion") {
-            if (underTower && towerThreat(h.team, pos)) continue;
+            if (underTower) continue;
             sc = 11 + (e.hp < 95 ? 5 : 0) + (13 - d) * 0.6;
           } else if (e.kind === "tower" || e.kind === "core") {
-            if (e.kind === "tower" && towerThreat(h.team, pos)) continue;
+            if (e.kind === "tower" && underTower) continue;
             sc = (e.kind === "core" ? 18 : 13) + (13 - d) * 0.4;
           }
           if (e === prev) sc += 2.5;
@@ -2948,7 +2965,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     const lane = laneById(ai.roamLane || h.lane);
     const f = fwdOf(h.team);
     const sNow = progressOf(lane, pos).s;
-    if (ai.retreat || (threat && threat.target === h)) {
+    if (ai.retreat || threat) {
       ai.holding = false;
       ai.roamLane = null;
       // A la base por su carril (atajar por la jungla lo dejaría atrapado entre árboles).
@@ -2960,7 +2977,22 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         faceTo(h.obj, dir, delta);
         return true;
       }
-      return walkLane(h, sNow - f * (ai.retreat ? 8 : 4), delta).moved;
+      return walkLane(h, sNow - f * (ai.retreat ? 8 : 5), delta).moved;
+    }
+    if ((h.team === "blue" && pos.z > CORE_Z - 1.5) || (h.team === "red" && pos.z < -CORE_Z + 1.5)) {
+      return walkLane(h, lane.length * 0.5, delta).moved;
+    }
+    // Detector anti-atasco (árboles/jungla): si intenta caminar y no avanza en 0.9s, vuelve al carril base.
+    if (!ai.lastPos) ai.lastPos = pos.clone();
+    ai.stuckTime = (ai.stuckTime || 0) + delta;
+    if (ai.stuckTime >= 0.9) {
+      if (!ai.holding && pos.distanceTo(ai.lastPos) < 0.25) {
+        ai.target = null;
+        ai.roamLane = null;
+        return walkLane(h, laneById(h.lane).length * 0.5, delta).moved;
+      }
+      ai.lastPos.copy(pos);
+      ai.stuckTime = 0;
     }
     if (ai.target?.alive) {
       ai.holding = false;
@@ -2968,7 +3000,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     }
     // Avanzar hacia el frente del carril (oleada enemiga, torre aliada amenazada o borde seguro de torre enemiga).
     const enemyInLane = [...units]
-      .filter((u) => u.alive && u.team !== h.team && (u.kind === "hero" || u.kind === "minion") && progressOf(lane, u.obj.position).off < 8)
+      .filter((u) => u.alive && u.team !== h.team && (u.kind === "hero" || u.kind === "minion") && progressOf(lane, u.obj.position).off < 8 && !towerThreat(h.team, u.obj.position))
       .map((u) => ({ u, s: progressOf(lane, u.obj.position).s }))
       .sort((a, b) => (f > 0 ? a.s - b.s : b.s - a.s));
     const enemyTowers = [...units]
@@ -2980,10 +3012,23 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       .map((u) => ({ u, s: progressOf(lane, u.obj.position).s }))
       .sort((a, b) => (f > 0 ? b.s - a.s : a.s - b.s));
     let gs = f > 0 ? lane.length - 8 : 8;
+    let blockedByTower = false;
     if (enemyTowers.length) {
       const nextT = enemyTowers[0];
       const hasCover = minions.some((m) => m.alive && m.team === h.team && m.obj.position.distanceTo(nextT.u.obj.position) < nextT.u.range);
-      if (!hasCover) gs = nextT.s - f * (nextT.u.range + 2.5);
+      if (!hasCover) {
+        gs = nextT.s - f * (nextT.u.range + 4.0);
+        blockedByTower = !enemyInLane.length;
+      }
+    }
+    if (blockedByTower && !ai.roamLane) {
+      const help = laneNeedingHelp(h, true);
+      if (help) {
+        ai.roamLane = help;
+        ai.roamUntil = 12;
+        ai.holding = false;
+        return walkLane(h, laneById(help).length * 0.5, delta).moved;
+      }
     }
     if (enemyInLane.length) {
       const eS = enemyInLane[0].s;
@@ -2995,8 +3040,8 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     }
     const spot = laneSpot(lane, gs, h.laneOff);
     const dist = flat(spot.clone().sub(pos)).length();
-    if (ai.holding && dist < 2.5) return false;
-    ai.holding = dist < 1;
+    if (ai.holding && dist < 3.5) return false;
+    ai.holding = dist < 1.5;
     if (ai.holding) return false;
     return walkLane(h, gs, delta).moved;
   }
