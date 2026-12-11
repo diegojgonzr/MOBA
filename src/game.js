@@ -1158,7 +1158,8 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   const speedOf = (h) => (h.def.speed + bonus(h, "speed")) * (1 + 0.015 * lvlK(h)) * (h.slow > 0 ? 0.55 : 1);
   const maxHpOf = (h) => Math.round((h.def.hp + bonus(h, "hp")) * (1 + 0.08 * lvlK(h)));
   const MAX_SKILL_LVL = 5;
-  const canUpgradeSkill = (h, i) => !!h && h.skillPts > 0 && h.skillLvls[i] < MAX_SKILL_LVL && (i !== 2 || h.level >= 6);
+  const R_REQ = [6, 8, 12, 14, 14];
+  const canUpgradeSkill = (h, i) => !!h && h.skillPts > 0 && h.skillLvls[i] < MAX_SKILL_LVL && (i !== 2 || h.level >= (R_REQ[h.skillLvls[2]] ?? 14));
   function upgradeSkill(h, i) {
     if (!canUpgradeSkill(h, i)) return false;
     if (h === player && !isHost && net) {
