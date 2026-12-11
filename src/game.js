@@ -348,22 +348,22 @@ html[data-input=touch] #ui .recall{right:calc(184px + env(safe-area-inset-right)
 #ui .kda b{color:${GOLD};font-variant-numeric:tabular-nums}
 #ui .kda .board-ico{margin-left:2px;font-size:13px;opacity:.9}
 #ui .score{cursor:pointer;pointer-events:auto}
-#ui .tab-board{z-index:8;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,95vw);max-height:84vh;overflow-y:auto;display:none;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:#0b1630f4;border:2.5px solid ${GOLD};box-shadow:0 12px 34px #000c;color:#fff;font:700 12px system-ui,sans-serif;pointer-events:auto}
+#ui .tab-board{z-index:8;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(820px,95vw);max-height:84vh;overflow-y:auto;overflow-x:hidden;display:none;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:#0b1630f4;border:2.5px solid ${GOLD};box-shadow:0 12px 34px #000c;color:#fff;font:700 12px system-ui,sans-serif;pointer-events:auto}
 #ui .tab-board.open{display:flex}
 #ui .tab-board header{display:flex;justify-content:space-between;align-items:center;gap:8px;font:900 15px system-ui,sans-serif;color:#ffe08a}
 #ui .tab-board header small{font:700 11px system-ui,sans-serif;color:#a9c4e8;margin-left:auto}
 #ui .tab-board header button{border:0;background:#ffffff22;color:#fff;border-radius:8px;padding:4px 10px;cursor:pointer;font:900 13px system-ui}
 #ui .tab-board .teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media (max-width:680px){#ui .tab-board .teams{grid-template-columns:1fr}}
-#ui .tab-board .tbox{border-radius:12px;padding:8px;background:#12244a;border:1.5px solid #ffffff22;display:flex;flex-direction:column;gap:5px}
+@media (max-width:780px){#ui .tab-board .teams{grid-template-columns:1fr}}
+#ui .tab-board .tbox{border-radius:12px;padding:8px;background:#12244a;border:1.5px solid #ffffff22;display:flex;flex-direction:column;gap:5px;min-width:0}
 #ui .tab-board .tbox.blue{border-color:#5aa8ff88}
 #ui .tab-board .tbox.red{border-color:#ff5a4a88}
 #ui .tab-board .thead{display:flex;justify-content:space-between;align-items:center;font:900 12px system-ui,sans-serif;padding:0 2px 4px;border-bottom:1px solid #ffffff1a}
 #ui .tab-board .tbox.blue .thead{color:#8cc8ff}
 #ui .tab-board .tbox.red .thead{color:#ff9a8a}
-#ui .tab-board .row{display:grid;grid-template-columns:minmax(95px,1.4fr) 36px 58px 42px 54px minmax(72px,1.2fr);align-items:center;gap:5px;padding:4px 6px;border-radius:8px;background:#0b163099;font-size:11px;font-variant-numeric:tabular-nums}
+#ui .tab-board .row{display:grid;grid-template-columns:minmax(84px,1.3fr) 34px 50px 36px 48px minmax(48px,1fr);align-items:center;gap:4px;padding:4px 6px;border-radius:8px;background:#0b163099;font-size:11px;font-variant-numeric:tabular-nums;min-width:0}
 #ui .tab-board .row.me{background:#1b386b;outline:1.5px solid ${GOLD}}
-#ui .tab-board .row.dead{opacity:.6}
+#ui .tab-board .row.is-dead{opacity:.6}
 #ui .tab-board .hero-cell{display:flex;align-items:center;gap:6px;min-width:0}
 #ui .tab-board .hero-cell img{width:24px;height:24px;border-radius:50%;object-fit:cover;border:1.5px solid #fff5;flex:none}
 #ui .tab-board .hero-cell span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
@@ -528,7 +528,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       const rows = list.map((h) => {
         const itemsHtml = [...h.owned].map((id) => ICON[id] ? svg(ICON[id], 17) : "").join("") || `<span style="opacity:.4">—</span>`;
         const deadTag = h.alive ? "" : ` (${Math.ceil(Math.max(0, h.respawn))}s)`;
-        return `<div class="row${h.isPlayer ? " me" : ""}${h.alive ? "" : " dead"}">
+        return `<div class="row${h.isPlayer ? " me" : ""}${h.alive ? "" : " is-dead"}">
           <div class="hero-cell"><img src="${h.def.portrait}" alt=""><span>${h.def.name}${h.isPlayer ? " (Tú)" : ""}${deadTag}</span></div>
           <div>Nv.${h.level}</div>
           <div>${h.kills}/${h.deaths}/${h.assists}</div>
