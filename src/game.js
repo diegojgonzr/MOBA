@@ -1647,12 +1647,20 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     const dir = goal.clone().setY(0);
     if (dir.lengthSq() < 1e-6) return dir;
     dir.normalize();
+    const orig = dir.clone();
     for (const u of units) {
       if ((u.kind !== "tower" && u.kind !== "core") || !u.alive || u === ignore) continue;
       avoidObstacle(pos, dir, u.obj.position.x, u.obj.position.z, u.radius, 3.5, 1);
     }
     for (const t of scenery?.trees ?? []) {
       avoidObstacle(pos, dir, t.x, t.z, t.r, 2.2, 0.75);
+    }
+    // Si dos árboles empujan en direcciones opuestas y bloquean el avance, elegir un rodeo lateral limpio.
+    if (dir.dot(orig) < 0) {
+      const sideA = new THREE.Vector3(-orig.z, 0, orig.x);
+      const sideB = sideA.clone().negate();
+      const score = (v) => (scenery?.trees ?? []).filter((t) => Math.hypot(pos.x + v.x * 2.2 - t.x, pos.z + v.z * 2.2 - t.z) < t.r + 1.2).length;
+      dir.copy(score(sideA) <= score(sideB) ? sideA : sideB);
     }
     return dir;
   }
@@ -2967,12 +2975,21 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       }
     }
     ai.skipJungleUntil = Math.max(0, (ai.skipJungleUntil || 0) - delta);
+    ai.escapeTime = Math.max(0, (ai.escapeTime || 0) - delta);
     const threat = towerThreat(h.team, pos);
     const lane = laneById(ai.roamLane || h.lane);
     const f = fwdOf(h.team);
     const sNow = progressOf(lane, pos).s;
     let moved = false;
-    if (ai.retreat || threat) {
+    if (ai.escapeTime > 0 && ai.escapeTo) {
+      const to = flat(ai.escapeTo.clone().sub(pos));
+      if (to.length() > 1.8) {
+        const dir = steer(pos, to);
+        pos.addScaledVector(dir, speedOf(h) * delta);
+        faceTo(h.obj, dir, delta);
+        moved = true;
+      } else ai.escapeTime = 0;
+    } else if (ai.retreat || threat) {
       ai.holding = false;
       ai.roamLane = null;
       // A la base por su carril (atajar por la jungla lo dejaría atrapado entre árboles).
@@ -3044,16 +3061,23 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         }
       }
     }
-    // Detector anti-atasco: solo cuenta cuando intentó caminar pero no avanzó (nunca mientras ataca o espera).
+    // Detector anti-atasco: solo cuenta cuando intentó caminar pero avanzó < 1u en 1.0s (nunca mientras ataca o espera).
     if (!ai.lastPos) ai.lastPos = pos.clone();
     if (moved) {
       ai.stuckTime = (ai.stuckTime || 0) + delta;
-      if (ai.stuckTime >= 0.85) {
-        if (pos.distanceTo(ai.lastPos) < 0.25) {
+      if (ai.stuckTime >= 1.0) {
+        if (pos.distanceTo(ai.lastPos) < 1.0) {
           ai.target = null;
           ai.roamLane = null;
-          ai.skipJungleUntil = 8;
-          walkLane(h, laneById(h.lane).length * 0.5, delta);
+          ai.skipJungleUntil = 10;
+          const baseLn = laneById(h.lane);
+          ai.escapeTo = laneSpot(baseLn, progressOf(baseLn, pos).s, h.laneOff);
+          ai.escapeTime = 1.4;
+          const nearTree = (scenery?.trees ?? []).find((t) => Math.hypot(pos.x - t.x, pos.z - t.z) < t.r + 1.2);
+          if (nearTree) {
+            const away = flat(pos.clone().sub(new THREE.Vector3(nearTree.x, 0, nearTree.z)));
+            if (away.lengthSq() > 1e-4) pos.addScaledVector(away.normalize(), 0.9);
+          }
         }
         ai.lastPos.copy(pos);
         ai.stuckTime = 0;
