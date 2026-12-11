@@ -2666,10 +2666,17 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       ring(holder.position, isBoss ? 6 : 3, BUFF_COLOR[spec.buff], 0.9);
       const hero = isHero(killer) ? killer : null;
       if (!hero) return;
+      const isAlly = hero.team === player?.team;
+      const tmName = hero.team === "blue" ? "azul" : "rojo";
       if (isTurtle) {
         // Oro para todo el equipo, sin buff
         for (const h of heroes) if (h.team === hero.team) giveGold(h, 150, h.obj.position);
-        say(hero.team === "blue" ? "¡Tu equipo ha derrotado a la Tortuga de cristal! +150 oro" : "¡El equipo rojo ha derrotado a la Tortuga de cristal!", 3);
+        saySpoken(
+          isAlly ? `¡${hero.def.name} (tu equipo) derrotó a la Tortuga de cristal! +150 oro` : `¡${hero.def.name} (equipo ${tmName}) derrotó a la Tortuga de cristal!`,
+          3,
+          isAlly ? "¡Tu equipo ha derrotado a la tortuga!" : `¡El equipo ${tmName} ha derrotado a la tortuga!`,
+          isAlly ? "Your team has slain the turtle!" : "The enemy has slain the turtle!",
+        );
         queueSummon("turtle", hero.team);
       } else if (isBoss) {
         for (const h of heroes) {
@@ -2677,7 +2684,12 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
           giveGold(h, 300, h.obj.position);
           if (h.alive) grantBuff(h, "boss", tuning.get("buff.duration"));
         }
-        say(hero.team === "blue" ? "¡Tu equipo ha derrotado al Señor del Río!" : "¡El equipo rojo ha derrotado al Señor del Río!", 3);
+        saySpoken(
+          isAlly ? `¡${hero.def.name} (tu equipo) derrotó al Señor del Río!` : `¡${hero.def.name} (equipo ${tmName}) derrotó al Señor del Río!`,
+          3,
+          isAlly ? "¡Tu equipo ha derrotado al Señor del Río!" : `¡El equipo ${tmName} ha derrotado al Señor del Río!`,
+          isAlly ? "Your team has slain the River Lord!" : "The enemy has slain the River Lord!",
+        );
         queueSummon("boss", hero.team);
       } else {
         giveGold(hero, 100, holder.position);
@@ -2729,7 +2741,12 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         u.aggro = null;
         ring(u.home, u.boss ? 6 : 3, BUFF_COLOR[u.buff], 0.9);
         if (u.boss || u.turtle) {
-          say(u.boss ? "¡El Señor del Río ha aparecido!" : "¡La Tortuga de cristal ha aparecido!", 3);
+          saySpoken(
+            u.boss ? "¡El Señor del Río ha aparecido!" : "¡La Tortuga de cristal ha aparecido!",
+            3,
+            u.boss ? "¡El Señor del Río ha aparecido!" : "¡La tortuga ha aparecido!",
+            u.boss ? "The River Lord has spawned!" : "The turtle has spawned!",
+          );
           sound.cue("wave");
         }
       }
