@@ -2846,7 +2846,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     }
   }
   function laneNeedingHelp(h, allowAnyActive = false) {
-    if (scenery.lanes.length <= 1) return null;
+    if (scenery.lanes.length <= 1 || h.level < 4) return null;
     const curId = h.ai?.roamLane || h.lane;
     for (const ln of scenery.lanes) {
       if (ln.id === curId) continue;
