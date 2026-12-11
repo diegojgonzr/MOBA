@@ -162,10 +162,10 @@ const WEAPONS = {
   },
   mace() {
     const g = new THREE.Group();
-    const handle = part(new THREE.CylinderGeometry(0.035, 0.035, 0.8, 8), mat("#5a3b22"), 0.3);
+    const handle = part(new THREE.CylinderGeometry(0.035, 0.035, 0.8, 8), mat("#5a3b22"), 0.12);
     handle.rotation.x = Math.PI / 2;
-    const head = part(new THREE.BoxGeometry(0.3, 0.3, 0.36), mat("#9aa3ad", { metalness: 0.7, roughness: 0.35 }), 0.8);
-    const band = part(new THREE.BoxGeometry(0.33, 0.33, 0.08), mat("#c77d3a", { metalness: 0.6 }), 0.8);
+    const head = part(new THREE.BoxGeometry(0.3, 0.3, 0.36), mat("#9aa3ad", { metalness: 0.7, roughness: 0.35 }), 0.56);
+    const band = part(new THREE.BoxGeometry(0.33, 0.33, 0.08), mat("#c77d3a", { metalness: 0.6 }), 0.56);
     g.add(handle, head, band);
     return g;
   },
@@ -206,15 +206,13 @@ const WEAPONS = {
     body.add(fallback);
     const placed = placeModel("models/arco-lira.glb", body);
     // El recurso normalizado se apoya en y=0; centrar la empuñadura en la mano.
-    placed.holder.position.set(-0.1, -0.6, 0);
+    placed.holder.position.set(0, -0.58, 0);
     placed.holder.visible = false;
     placed.ready.then(({ model }) => {
       if (!model) return;
       fallback.visible = false;
       placed.holder.visible = true;
     });
-    body.rotation.x = Math.PI / 2;
-    body.position.z = 0.08;
     g.add(body);
     return g;
   },
