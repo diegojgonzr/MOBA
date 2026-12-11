@@ -1182,7 +1182,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       h.level++;
       if (h.skillLvls.some((l) => l < MAX_SKILL_LVL)) {
         h.skillPts++;
-        if (h !== player) {
+        if (h !== player || autopilot) {
           const avail = [0, 1, 2].filter((i) => canUpgradeSkill(h, i));
           if (avail.length) upgradeSkill(h, avail[Math.floor(Math.random() * avail.length)]);
         }
@@ -2874,6 +2874,10 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     const ai = h.ai;
     const pos = h.obj.position;
     const home = h.spawn;
+    if (h.skillPts > 0) {
+      const avail = [2, 0, 1].filter((i) => canUpgradeSkill(h, i));
+      if (avail.length) upgradeSkill(h, canUpgradeSkill(h, 2) ? 2 : avail[Math.floor(Math.random() * avail.length)]);
+    }
     ai.buyCheck -= delta;
     if (ai.buyCheck <= 0 && pos.distanceTo(home) < 10) {
       ai.buyCheck = 2;
