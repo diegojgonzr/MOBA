@@ -294,7 +294,7 @@ html[data-input=touch] #ui .skills,html[data-input=touch] #ui .hint{display:none
 #ui .dead{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font:900 26px system-ui,sans-serif;color:#fff;text-shadow:0 3px 0 #000,0 0 10px ${RED};display:none;text-align:center}
 #ui .bar.mini{width:40px;height:6px;margin-left:-20px;border-width:1px}
 #ui .dmg.info{font-size:14px;color:#ffe08a}
-#ui .banner{position:absolute;left:50%;top:22%;transform:translate(-50%,-50%);padding:8px 18px;border-radius:16px;background:#0b1630cc;border:2px solid ${GOLD};color:#fff;font:900 16px system-ui,sans-serif;text-align:center;opacity:0;transition:opacity .4s;max-width:86vw}
+#ui .banner{position:absolute;left:50%;top:22%;transform:translate(-50%,-50%);padding:7px 14px;border-radius:14px;background:#0b1630cc;border:2px solid ${GOLD};color:#fff;font:900 14px system-ui,sans-serif;text-align:center;opacity:0;transition:opacity .4s;max-width:min(360px,72vw);width:fit-content}
 #ui .end{z-index:6;position:absolute;inset:0;display:none;place-items:center;background:radial-gradient(circle,#0b1630aa,#0b1630ee)}
 #ui .end .box{text-align:center;padding:24px}
 #ui .end h1{margin:0;font:900 clamp(40px,10vw,84px) system-ui,sans-serif;color:#ffe08a;text-shadow:0 4px 0 #a5641a,0 0 30px #ffc83d99}
@@ -306,7 +306,7 @@ html[data-input=touch] #ui .skills,html[data-input=touch] #ui .hint{display:none
 #ui .gold svg,#ui .item svg{flex:none}
 #ui .gold.pulse{animation:goldPulse .5s}
 @keyframes goldPulse{50%{transform:scale(1.12)}}
-#ui .dmg.gold{font-size:15px;color:${GOLD}}
+#ui .dmg.gold{font-size:13px;color:${GOLD};white-space:nowrap}
 #ui .shop{z-index:5;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,94vw);max-height:84vh;overflow:auto;display:none;padding:14px;border-radius:18px;background:#0b1630f2;border:3px solid ${GOLD};box-shadow:0 10px 30px #000a;color:#fff;font-family:system-ui,sans-serif}
 #ui .shop.open{display:block}
 #ui .shop header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font:900 22px system-ui,sans-serif;color:#ffe08a}
@@ -430,6 +430,7 @@ html[data-input=touch] #ui .recall{right:calc(184px + env(safe-area-inset-right)
   #ui .team-ally em{font-size:10px}
     #ui .kda{top:34px;padding:2px 8px;gap:6px;font-size:10px}
   #ui .events{top:56px}
+  #ui .banner{padding:5px 12px;font-size:12px;max-width:min(290px,68vw)}
   #ui .gold{top:4px;padding:4px 10px 4px 6px;font-size:14px}
   #ui .slots{top:36px}
   #touch .touch-pause{top:4px}
@@ -4041,7 +4042,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       say(`🐌 @${ev.user} (${ev.gift || "Pantano"}): ¡PANTANO ENEMIGO (25s)!`, 3);
       announceVoice("Enemy slowed!");
     } else if (ev.type === "megaGold") {
-      say(`💰 @${ev.user} (${ev.gift || "Tesoro"}): ¡+250 ORO PARA EL EQUIPO!`, 2.8);
+      say(`💰 @${ev.user}: ¡+250 Oro al equipo!`, 2.8);
       announceVoice("Gold shower!");
       if (isHost) {
         for (const h of heroes) if (h.team === team) {
