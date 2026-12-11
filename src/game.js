@@ -140,7 +140,10 @@ function part(geo, material, z = 0) {
 const WEAPONS = {
   sword() {
     const g = new THREE.Group();
+    const grip = part(new THREE.CylinderGeometry(0.028, 0.032, 0.24, 8), mat("#4a2d18"), -0.02);
+    grip.rotation.x = Math.PI / 2;
     g.add(
+      grip,
       part(new THREE.BoxGeometry(0.07, 0.03, 1.0), mat("#e8f3ff", { metalness: 0.8, roughness: 0.25, emissive: new THREE.Color("#3bd1ff"), emissiveIntensity: 0.6 }), 0.6),
       part(new THREE.BoxGeometry(0.28, 0.05, 0.06), mat(GOLD, { metalness: 0.6 }), 0.1),
     );
@@ -180,7 +183,10 @@ const WEAPONS = {
   },
   dagger() {
     const g = new THREE.Group();
+    const grip = part(new THREE.CylinderGeometry(0.024, 0.026, 0.18, 8), mat("#3d2514"), -0.02);
+    grip.rotation.x = Math.PI / 2;
     g.add(
+      grip,
       part(new THREE.BoxGeometry(0.05, 0.02, 0.45), mat("#dfe8f0", { metalness: 0.85, roughness: 0.25, emissive: new THREE.Color("#3fd0c9"), emissiveIntensity: 0.3 }), 0.3),
       part(new THREE.BoxGeometry(0.16, 0.04, 0.04), mat(GOLD, { metalness: 0.6 }), 0.06),
     );
@@ -188,11 +194,16 @@ const WEAPONS = {
   },
   bow() {
     const g = new THREE.Group();
-    const arc = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.03, 6, 20, Math.PI), mat("#7a4a22"));
+    const body = new THREE.Group();
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.03, 6, 20, Math.PI), mat("#7a4a22"));
     arc.rotation.y = Math.PI / 2;
     arc.castShadow = true;
-    const string = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1.24, 4), mat("#f3ead2"));
-    g.add(arc, string);
+    const string = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1.12, 4), mat("#f3ead2"));
+    body.add(arc, string);
+    // Orientar el arco perpendicular al antebrazo para que no apunte hacia el suelo
+    body.rotation.x = Math.PI / 2;
+    body.position.z = 0.08;
+    g.add(body);
     return g;
   },
   spear() {
@@ -223,8 +234,11 @@ function arm(model, loadout, rot) {
     const s = 1 / hand.getWorldScale(new THREE.Vector3()).x;
     w.scale.multiplyScalar(s);
     w.position.multiplyScalar(s);
-    w.position.y += 0.08 * s;
+    // Desplazar el agarre de la muñeca hacia el centro de la palma
+    w.position.y += 0.12 * s;
+    if (kind !== "shield") w.position.z += 0.03 * s;
     w.rotation.set(rot.x, rot.y, rot.z);
+    if (bone === "LeftHand" && kind === "dagger") w.scale.x *= -1;
     hand.add(w);
     held.push(w);
   }
