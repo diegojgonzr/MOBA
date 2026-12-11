@@ -2266,6 +2266,19 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       const score = (v) => (scenery?.trees ?? []).filter((t) => Math.hypot(pos.x + v.x * 2.2 - t.x, pos.z + v.z * 2.2 - t.z) < t.r + 1.2).length;
       dir.copy(score(sideA) <= score(sideB) ? sideA : sideB);
     }
+    // Si roza un tronco, deslizar tangencialmente en la dirección deseada para no quedarse clavado.
+    for (const t of scenery?.trees ?? []) {
+      const dx = pos.x - t.x;
+      const dz = pos.z - t.z;
+      const d = Math.hypot(dx, dz);
+      if (d < t.r + 0.65 && d > 1e-4) {
+        const tx = -dz / d;
+        const tz = dx / d;
+        const s = tx * orig.x + tz * orig.z >= 0 ? 1 : -1;
+        dir.set(tx * s, 0, tz * s).normalize();
+        break;
+      }
+    }
     return dir;
   }
 
@@ -3684,7 +3697,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     if (ai.escapeTime > 0 && ai.escapeTo) {
       const to = flat(ai.escapeTo.clone().sub(pos));
       if (to.length() > 1.8) {
-        const dir = steer(pos, to);
+        const dir = to.normalize();
         pos.addScaledVector(dir, speedOf(h) * delta);
         faceTo(h.obj, dir, delta);
         moved = true;
@@ -3754,8 +3767,22 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         }
         const spot = laneSpot(lane, gs, h.laneOff);
         const dist = flat(spot.clone().sub(pos)).length();
-        if (ai.holding && dist < 3.5) moved = false;
-        else {
+        if (ai.holding && dist < 3.5) {
+          ai.holdTime = (ai.holdTime || 0) + delta;
+          if (lowHpRatio < 0.55 && pos.distanceTo(home) > 20) {
+            startRecall(h);
+          } else if (ai.holdTime > 3) {
+            ai.holdTime = 0;
+            const help = laneNeedingHelp(h, true);
+            if (help) {
+              ai.roamLane = help;
+              ai.roamUntil = 12;
+              ai.holding = false;
+            }
+          }
+          moved = false;
+        } else {
+          ai.holdTime = 0;
           ai.holding = dist < 1.5;
           if (!ai.holding) moved = walkLane(h, gs, delta).moved;
         }
@@ -3923,6 +3950,9 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         h.ai.target = null;
       } else if (!autopilot && (idleTime += delta) >= AUTOPILOT_AFTER) {
         autopilot = true;
+        h.ai.holding = false;
+        h.ai.retreat = false;
+        h.ai.escapeTime = 0;
         say("La IA controla a tu héroe. Muévete para recuperar el control", 3);
       }
       autoTag.style.display = autopilot ? "block" : "none";
