@@ -2784,9 +2784,14 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   function walkLane(h, s, delta, pace) {
     const lane = laneById(h.lane);
     const pos = h.obj.position;
+    const behindCore = (h.team === "blue" && pos.z > CORE_Z - 1.5 && s > 6) || (h.team === "red" && pos.z < -CORE_Z + 1.5 && s < lane.length - 6);
     const here = progressOf(lane, pos);
-    // (lejos de los extremos, para no apuntar dentro del núcleo)
-    const want = here.off > 4.5 ? laneSpot(lane, THREE.MathUtils.clamp(here.s, 10, lane.length - 10), h.laneOff) : laneSpot(lane, s, h.laneOff);
+    // Si está detrás de su propio nexo, rodearlo por un costado antes de entrar al carril.
+    const want = behindCore
+      ? new THREE.Vector3(pos.x >= 0 ? 5.5 : -5.5, 0, h.team === "blue" ? CORE_Z - 4 : -CORE_Z + 4)
+      : here.off > 4.5
+        ? laneSpot(lane, THREE.MathUtils.clamp(here.s, 10, lane.length - 10), h.laneOff)
+        : laneSpot(lane, s, h.laneOff);
     const goal = want.sub(pos).setY(0);
     const dist = goal.length();
     if (dist < 0.05) return { moved: false, dist };
