@@ -10,6 +10,7 @@ import { createSound } from "./audio/sound.js";
 import { createLobby } from "./lobby.js";
 import { connectMatch } from "./net.js";
 import { settings, createSettingsPanel } from "./settings.js";
+import { loadItem, saveItem } from "./store.js";
 import { HEROES, ROLES, heroById, BUILDS } from "./heroes.js";
 import { MODES, CORE_Z, FIELD, CAMPS, BOSS_PIT, TURTLE_PIT, RIVER, riverPoints, riverHalf, riverZ, buildScenery, clampToMap, pointAt, laneSpot, progressOf, dirAt } from "./map.js";
 
@@ -295,6 +296,18 @@ html[data-input=touch] #ui .skills,html[data-input=touch] #ui .hint{display:none
 #ui .bar.mini{width:40px;height:6px;margin-left:-20px;border-width:1px}
 #ui .dmg.info{font-size:14px;color:#ffe08a}
 #ui .banner{position:absolute;left:50%;top:22%;transform:translate(-50%,-50%);padding:7px 14px;border-radius:14px;background:#0b1630cc;border:2px solid ${GOLD};color:#fff;font:900 14px system-ui,sans-serif;text-align:center;opacity:0;transition:opacity .4s;max-width:min(360px,72vw);width:fit-content}
+  #ui .killfx{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);display:none;flex-direction:column;align-items:center;gap:4px;pointer-events:none;z-index:5;--c:#ffd34d;--g:#ff8a00}
+  #ui .killfx.on{display:flex;animation:killIn 2.6s ease-out forwards}
+  #ui .killfx .row{position:relative;display:flex;align-items:center;gap:10px;padding:6px 18px;background:linear-gradient(90deg,transparent,#0b1630e6 18%,#0b1630e6 82%,transparent);border-top:2px solid var(--c);border-bottom:2px solid var(--c)}
+  #ui .killfx .row::before{content:"";position:absolute;inset:-14px -30px;background:radial-gradient(closest-side,var(--g),transparent);opacity:.55;z-index:-1;animation:killGlow 2.6s ease-out forwards}
+  #ui .killfx img{width:54px;height:54px;border-radius:50%;object-fit:cover;object-position:top;border:3px solid var(--k,#4da3ff);background:#0b1630;box-shadow:0 0 12px var(--k,#4da3ff)}
+  #ui .killfx img.vic{border-color:var(--v,#ff5050);box-shadow:0 0 12px var(--v,#ff5050);filter:grayscale(.85) brightness(.75)}
+  #ui .killfx .x{font:900 26px system-ui,sans-serif;color:var(--c);text-shadow:0 0 10px var(--g)}
+  #ui .killfx .t{font:italic 900 30px system-ui,sans-serif;letter-spacing:1px;color:#fff;-webkit-text-stroke:1.5px var(--g);text-shadow:0 0 14px var(--g),0 3px 0 #000;white-space:nowrap}
+  #ui .killfx .s{font:800 12px system-ui,sans-serif;color:#e8eefc;text-shadow:0 1px 2px #000;white-space:nowrap}
+  @keyframes killIn{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}10%{opacity:1;transform:translate(-50%,-50%) scale(.92)}16%{transform:translate(-50%,-50%) scale(1.04)}22%{transform:translate(-50%,-50%) scale(1)}82%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+  @keyframes killGlow{0%{opacity:1;transform:scale(.6)}20%{opacity:.8;transform:scale(1.2)}100%{opacity:.35;transform:scale(1)}}
+  @media (max-height:520px){#ui .killfx{top:27%}#ui .killfx img{width:40px;height:40px}#ui .killfx .t{font-size:22px}}
 #ui .end{z-index:6;position:absolute;inset:0;display:none;place-items:center;background:radial-gradient(circle,#0b1630aa,#0b1630ee)}
 #ui .end .box{text-align:center;padding:24px}
 #ui .end h1{margin:0;font:900 clamp(40px,10vw,84px) system-ui,sans-serif;color:#ffe08a;text-shadow:0 4px 0 #a5641a,0 0 30px #ffc83d99}
@@ -306,7 +319,7 @@ html[data-input=touch] #ui .skills,html[data-input=touch] #ui .hint{display:none
 #ui .gold svg,#ui .item svg{flex:none}
 #ui .gold.pulse{animation:goldPulse .5s}
 @keyframes goldPulse{50%{transform:scale(1.12)}}
-#ui .dmg.gold{font-size:13px;color:${GOLD};white-space:nowrap}
+#ui .dmg.goldgain{font-size:13px;color:${GOLD};white-space:nowrap}
 #ui .shop{z-index:5;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,94vw);max-height:84vh;overflow:auto;display:none;padding:14px;border-radius:18px;background:#0b1630f2;border:3px solid ${GOLD};box-shadow:0 10px 30px #000a;color:#fff;font-family:system-ui,sans-serif}
 #ui .shop.open{display:block}
 #ui .shop header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font:900 22px system-ui,sans-serif;color:#ffe08a}
@@ -632,11 +645,11 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     e.preventDefault();
     e.stopPropagation();
     if (net && !isHost) return;
-    const cur = localStorage.getItem("moba.tiktok") || "";
+    const cur = loadItem("moba.tiktok") || "";
     const u = prompt("Usuario de TikTok Live (@usuario, vacío para desconectar):", cur);
     if (u === null) return;
     const clean = u.trim();
-    localStorage.setItem("moba.tiktok", clean);
+    saveItem("moba.tiktok", clean);
     if (clean) connectTikTokChannel(clean, match?.lineup?.serverUrl);
     else {
       tiktokNet?.disconnectTikTok();
@@ -734,6 +747,39 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       else settingsPanel.toggle();
     }
   });
+  // Emblema de kill: retrato de quien mata → retrato de quien cae, con el título de la racha
+  const killFx = document.createElement("div");
+  killFx.className = "killfx";
+  killFx.innerHTML = `<div class="row"><img class="kil" alt=""><span class="x">⚔</span><img class="vic" alt=""></div><div class="t"></div><div class="s"></div>`;
+  const KILL_TIERS = {
+    kill: ["#9fd0ff", "#2f7bff"],
+    first: ["#ff9a9a", "#e0142f"],
+    double: ["#7dffb0", "#10b85a"],
+    triple: ["#7fe6ff", "#0a8fd6"],
+    maniac: ["#e0a8ff", "#8a2be2"],
+    savage: ["#ffd34d", "#ff5a00"],
+    shutdown: ["#ffe9a0", "#d48a00"],
+    enemy: ["#ff9a9a", "#c01028"],
+  };
+  function showKill({ killer, victim, title, sub, tier }) {
+    const [c, g] = KILL_TIERS[tier] ?? KILL_TIERS.kill;
+    killFx.style.setProperty("--c", c);
+    killFx.style.setProperty("--g", g);
+    const kil = killFx.querySelector(".kil");
+    const vic = killFx.querySelector(".vic");
+    kil.style.display = killer?.def?.portrait ? "" : "none";
+    if (killer?.def?.portrait) kil.src = killer.def.portrait;
+    vic.src = victim.def.portrait;
+    const teamColor = (u) => (u?.team === player?.team ? "#4da3ff" : "#ff5050");
+    killFx.style.setProperty("--k", teamColor(killer));
+    killFx.style.setProperty("--v", teamColor(victim));
+    killFx.querySelector(".t").textContent = title;
+    killFx.querySelector(".s").textContent = sub;
+    killFx.classList.remove("on");
+    void killFx.offsetWidth;
+    killFx.classList.add("on");
+  }
+  hud.append(killFx);
   hud.append(hint, deadText, skillBar, banner, goldBtn, slots, shop, minimap, pingEl, tiktokEl, ttTestBtn, ttPanel, score, kdaEl, eventsEl, autoTag, buffBar, recallBtn, channel, boardEl, endScreen, cfgBtn);
   hud.style.display = "none";
   let bannerTime = 0;
@@ -742,7 +788,10 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     banner.style.opacity = 1;
     bannerTime = seconds;
   }
-  function announceVoice(text) {
+  // Anuncio hablado por el navegador en el idioma de voces elegido (es: texto, en: versión inglesa)
+  function announceVoice(text, en = text) {
+    const english = settings.get("voiceLang") === "en";
+    text = english ? en : text;
     if (!settings.get("voices") || typeof speechSynthesis === "undefined") return;
     try {
       // Impacto grave de arena para acompañar la voz épica
@@ -761,9 +810,12 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       const voices = speechSynthesis.getVoices();
-      const deepEn = voices.find((v) => /^en/i.test(v.lang) && /david|mark|george|daniel|ryan|guy|male|google us/i.test(v.name)) || voices.find((v) => /^en/i.test(v.lang));
-      if (deepEn) u.voice = deepEn;
-      u.lang = deepEn?.lang || "en-US";
+      // Voz masculina del idioma elegido si la hay
+      const pre = english ? /^en/i : /^es/i;
+      const male = english ? /david|mark|george|daniel|ryan|guy|male|google us/i : /pablo|jorge|raul|raúl|alvaro|álvaro|diego|enrique|male|hombre/i;
+      const deep = voices.find((v) => pre.test(v.lang) && male.test(v.name)) || voices.find((v) => pre.test(v.lang));
+      if (deep) u.voice = deep;
+      u.lang = deep?.lang || (english ? "en-US" : "es-ES");
       u.rate = 0.82;
       u.pitch = 0.35;
       u.volume = 1;
@@ -1026,6 +1078,8 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   }
   // Se cargan al empezar: golpe normal y Q, E, R de cada héroe
   for (const d of HEROES) for (const k of ["basico", "q", "e", "r"]) fxTex(`${d.name.toLowerCase()}-${k}`);
+  // Efectos de los eventos del mapa (TikTok): meteorito, rayo, hielo, terremoto, bombardeo y pantano
+  for (const k of ["meteorito", "rayo", "hielo", "terremoto", "bombardeo", "pantano"]) fxTex(`mapa-${k}`);
   const fxKey = (h, k) => `${h.def.name.toLowerCase()}-${k}`;
   // Ángulo en pantalla de una dirección del suelo (las hojas apuntan a la derecha)
   const screenAngle = (dir) => Math.atan2(dir.dot(SCREEN_UP), dir.dot(SCREEN_RIGHT));
@@ -1617,21 +1671,43 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         if (attacker !== killer && attacker.team !== unit.team && now - at <= 10) attacker.assists++;
       }
       unit.hitBy.clear();
-      const MULTIS = ["", "", "DOBLE KILL", "TRIPLE KILL", "CUADRA KILL", "PENTA KILL"];
-      const VOICE_MULTIS = ["", "", "Double kill!", "Triple kill!", "Quadra kill!", "Penta kill!"];
-      const multi = isHero(killer) && killer.streak >= 2 ? MULTIS[killer.streak] : "";
-      const isEnemyMulti = multi && killer.team !== player?.team;
-      let text;
-      if (multi) text = isEnemyMulti ? `💀 ${killer.def.name}: ¡${multi} ENEMIGO!` : `🔥 ${killer.def.name}: ¡${multi}!`;
-      else if (isHero(killer)) text = killer.isPlayer ? `¡Has derrotado a ${unit.def.name}!` : unit.isPlayer ? `${killer.def.name} te ha derrotado` : `${killer.def.name} ha derrotado a ${unit.def.name}`;
-      else text = unit.isPlayer ? "Has caído" : `${unit.def.name} ha caído`;
-      say(text, multi ? 3.5 : 2.5);
-      if (multi) {
-        announceVoice((isEnemyMulti ? "Enemy " : "") + VOICE_MULTIS[killer.streak]);
-        sound.cue(killer.streak >= 4 ? "win" : "heroKill");
+      // Racha sin morir: quien la corta hace un "shutdown"
+      const victimSpree = unit.spree || 0;
+      unit.spree = 0;
+      if (isHero(killer)) killer.spree = (killer.spree || 0) + 1;
+      const en = settings.get("voiceLang") === "en";
+      const MULTIS = en ? ["", "", "DOUBLE KILL!", "TRIPLE KILL!", "MANIAC!", "SAVAGE!"] : ["", "", "¡DOBLE ASESINATO!", "¡TRIPLE ASESINATO!", "¡MANÍACO!", "¡SALVAJE!"];
+      const MULTI_KEYS = ["", "", "double-kill", "triple-kill", "maniac", "savage"];
+      const MULTI_TIERS = ["", "", "double", "triple", "maniac", "savage"];
+      const killerHero = isHero(killer);
+      const allyKiller = killerHero && killer.team === player?.team;
+      const streak = killerHero ? killer.streak || 1 : 0;
+      const firstBlood = killerHero && !match.firstBlood;
+      if (killerHero) match.firstBlood = true;
+      const shutdown = killerHero && victimSpree >= 3;
+      let title, tier, key;
+      if (streak >= 2) {
+        title = MULTIS[streak];
+        tier = allyKiller ? MULTI_TIERS[streak] : "enemy";
+        key = (allyKiller ? "" : "enemy-") + MULTI_KEYS[streak];
+      } else if (firstBlood) {
+        title = en ? "FIRST BLOOD!" : "¡PRIMERA SANGRE!";
+        tier = "first";
+        key = "first-blood";
+      } else if (shutdown) {
+        title = en ? "SHUTDOWN!" : "¡RACHA CORTADA!";
+        tier = "shutdown";
+        key = "shutdown";
       } else {
-        sound.cue("heroKill");
+        const allyDown = unit.team === player?.team;
+        title = allyDown ? (en ? "ALLY SLAIN" : "¡ALIADO CAÍDO!") : en ? "ENEMY SLAIN!" : "¡ENEMIGO ELIMINADO!";
+        tier = unit.team === player?.team ? "enemy" : "kill";
+        key = unit.team === player?.team ? "ally-slain" : "enemy-slain";
       }
+      const sub = killerHero ? (killer.isPlayer ? `Has derrotado a ${unit.def.name}` : unit.isPlayer ? `${killer.def.name} te ha derrotado` : `${killer.def.name} ha derrotado a ${unit.def.name}`) : unit.isPlayer ? "Has caído" : `${unit.def.name} ha caído`;
+      showKill({ killer: killerHero ? killer : null, victim: unit, title, sub, tier });
+      if (!sound.announce(key)) announceVoice(title.replace(/[¡!]/g, ""), key.replace(/-/g, " "));
+      sound.cue(streak >= 4 ? "win" : "heroKill");
     }
   }
   function revive(unit, at) {
@@ -1648,7 +1724,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     h.gold += n;
     if (h === player) {
       sound.cue("gold");
-      if (at) popNumber(at.clone().setY(at.y + 0.6), t("game.gold.gain", { n }), "gold");
+      if (at) popNumber(at.clone().setY(at.y + 0.6), t("game.gold.gain", { n }), "goldgain");
       goldBtn.classList.remove("pulse");
       void goldBtn.offsetWidth;
       goldBtn.classList.add("pulse");
@@ -1728,7 +1804,159 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       dir.normalize();
     }
   }
+  /* ---------- navegación: cuadrícula del mapa + A* para rodear grupos de árboles y bordes ---------- */
+  const NAV_CELL = 1;
+  let nav = null;
+  function buildNav() {
+    const mode = scenery?.mode ?? "classic";
+    const half = 62;
+    const n = Math.ceil((half * 2) / NAV_CELL);
+    const blocked = new Uint8Array(n * n);
+    const p = new THREE.Vector3();
+    for (let j = 0; j < n; j++) {
+      for (let i = 0; i < n; i++) {
+        const x = -half + (i + 0.5) * NAV_CELL;
+        const z = -half + (j + 0.5) * NAV_CELL;
+        p.set(x, 0, z);
+        clampToMap(mode, p);
+        let b = Math.hypot(p.x - x, p.z - z) > 0.3;
+        if (!b) for (const t of scenery?.trees ?? []) if (Math.hypot(x - t.x, z - t.z) < t.r + 0.75) { b = true; break; }
+        blocked[j * n + i] = b ? 1 : 0;
+      }
+    }
+    nav = { half, n, blocked, key: scenery };
+  }
+  const navCell = (x, z) => [Math.floor((x + nav.half) / NAV_CELL), Math.floor((z + nav.half) / NAV_CELL)];
+  const navFree = (i, j) => i >= 0 && j >= 0 && i < nav.n && j < nav.n && !nav.blocked[j * nav.n + i];
+  const navPos = (i, j) => new THREE.Vector3(-nav.half + (i + 0.5) * NAV_CELL, 0, -nav.half + (j + 0.5) * NAV_CELL);
+  // ¿Se puede ir en línea recta de a a b sin pisar celdas bloqueadas?
+  function navClear(ax, az, bx, bz) {
+    const d = Math.hypot(bx - ax, bz - az);
+    const steps = Math.ceil(d / (NAV_CELL * 0.5));
+    for (let k = 1; k <= steps; k++) {
+      const [i, j] = navCell(ax + ((bx - ax) * k) / steps, az + ((bz - az) * k) / steps);
+      if (!navFree(i, j)) return false;
+    }
+    return true;
+  }
+  // Celda libre más cercana (por si el punto cae dentro de un árbol)
+  function nearestFree(i, j) {
+    if (navFree(i, j)) return [i, j];
+    for (let r = 1; r < 6; r++)
+      for (let dj = -r; dj <= r; dj++)
+        for (let di = -r; di <= r; di++) if (Math.max(Math.abs(di), Math.abs(dj)) === r && navFree(i + di, j + dj)) return [i + di, j + dj];
+    return null;
+  }
+  function findPath(from, to) {
+    const s = nearestFree(...navCell(from.x, from.z));
+    const g = nearestFree(...navCell(to.x, to.z));
+    if (!s || !g) return null;
+    const n = nav.n;
+    const start = s[1] * n + s[0];
+    const goal = g[1] * n + g[0];
+    const gScore = new Float32Array(n * n).fill(Infinity);
+    const came = new Int32Array(n * n).fill(-1);
+    const closed = new Uint8Array(n * n);
+    const heap = [];
+    const push = (id, f) => {
+      heap.push([f, id]);
+      let c = heap.length - 1;
+      while (c > 0) {
+        const p = (c - 1) >> 1;
+        if (heap[p][0] <= heap[c][0]) break;
+        [heap[p], heap[c]] = [heap[c], heap[p]];
+        c = p;
+      }
+    };
+    const pop = () => {
+      const top = heap[0];
+      const last = heap.pop();
+      if (heap.length) {
+        heap[0] = last;
+        let c = 0;
+        for (;;) {
+          const l = c * 2 + 1;
+          const r = l + 1;
+          let m = c;
+          if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+          if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+          if (m === c) break;
+          [heap[m], heap[c]] = [heap[c], heap[m]];
+          c = m;
+        }
+      }
+      return top;
+    };
+    const hEst = (id) => Math.hypot((id % n) - g[0], Math.floor(id / n) - g[1]);
+    gScore[start] = 0;
+    push(start, hEst(start));
+    let iter = 0;
+    while (heap.length && iter++ < 9000) {
+      const [, cur] = pop();
+      if (cur === goal) break;
+      if (closed[cur]) continue;
+      closed[cur] = 1;
+      const ci = cur % n;
+      const cj = Math.floor(cur / n);
+      for (let dj = -1; dj <= 1; dj++)
+        for (let di = -1; di <= 1; di++) {
+          if (!di && !dj) continue;
+          const ni = ci + di;
+          const nj = cj + dj;
+          if (!navFree(ni, nj)) continue;
+          // No cortar esquinas entre dos celdas bloqueadas
+          if (di && dj && (!navFree(ci + di, cj) || !navFree(ci, cj + dj))) continue;
+          const id = nj * n + ni;
+          const ng = gScore[cur] + (di && dj ? 1.414 : 1);
+          if (ng < gScore[id]) {
+            gScore[id] = ng;
+            came[id] = cur;
+            push(id, ng + hEst(id));
+          }
+        }
+    }
+    if (came[goal] === -1 && goal !== start) return null;
+    const cells = [];
+    for (let c = goal; c !== -1; c = came[c]) cells.push(c);
+    cells.reverse();
+    // Suavizado: quedarse solo con los puntos de giro necesarios
+    const pts = cells.map((c) => navPos(c % n, Math.floor(c / n)));
+    const out = [];
+    let a = from.clone().setY(0);
+    let k = 0;
+    while (k < pts.length - 1) {
+      let far = k + 1;
+      for (let m = pts.length - 1; m > k + 1; m--) if (navClear(a.x, a.z, pts[m].x, pts[m].z)) { far = m; break; }
+      out.push(pts[far]);
+      a = pts[far];
+      k = far;
+    }
+    out.push(to.clone().setY(0));
+    return out;
+  }
+  // Camino guardado por unidad (clave: su vector de posición)
+  const navPaths = new WeakMap();
+  function pathGoal(pos, goal) {
+    if (!scenery) return goal;
+    if (!nav || nav.key !== scenery) buildNav();
+    const target = pos.clone().add(goal).setY(0);
+    if (goal.length() < 1.2 || navClear(pos.x, pos.z, target.x, target.z)) {
+      navPaths.delete(pos);
+      return goal;
+    }
+    let c = navPaths.get(pos);
+    const now = performance.now();
+    if (!c || c.target.distanceTo(target) > 2 || now - c.at > 1500 || !c.path) {
+      c = { target, at: now, path: findPath(pos, target), i: 0 };
+      navPaths.set(pos, c);
+    }
+    if (!c.path) return goal;
+    // Saltar al punto más lejano que ya se ve en línea recta
+    while (c.i < c.path.length - 1 && (Math.hypot(c.path[c.i].x - pos.x, c.path[c.i].z - pos.z) < 0.8 || navClear(pos.x, pos.z, c.path[c.i + 1].x, c.path[c.i + 1].z))) c.i++;
+    return c.path[c.i].clone().sub(pos).setY(0);
+  }
   function steer(pos, goal, ignore) {
+    goal = pathGoal(pos, goal.clone().setY(0));
     const dir = goal.clone().setY(0);
     if (dir.lengthSq() < 1e-6) return dir;
     dir.normalize();
@@ -2885,12 +3113,9 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       // Si está detrás de su propio nexo, rodearlo por un costado antes de entrar al carril.
       want = new THREE.Vector3(pos.x >= 0 ? 5.5 : -5.5, 0, h.team === "blue" ? CORE_Z - 4 : -CORE_Z + 4);
     } else if (scenery.mode === "battle" && here.off > 12) {
-      // Para cambiar de carril sin atascamiento en los árboles de jungla, cruzar por la base o por el río.
-      want = Math.abs(pos.z) >= 24
-        ? new THREE.Vector3(0, 0, pos.z > 0 ? CORE_Z - 6 : -CORE_Z + 6)
-        : Math.abs(pos.z) > 6
-          ? new THREE.Vector3(pos.x, 0, 0)
-          : laneSpot(lane, lane.length * 0.5, h.laneOff);
+      // Lejos de su carril: ir al punto del carril más cercano; la búsqueda de camino rodea la jungla.
+      // (Antes cruzaba por el centro de la base, y desde ahí algunos bots se quedaban dando vueltas.)
+      want = laneSpot(lane, THREE.MathUtils.clamp(here.s, 8, lane.length - 8), h.laneOff);
     } else {
       want = here.off > 4.5
         ? laneSpot(lane, THREE.MathUtils.clamp(here.s, 10, lane.length - 10), h.laneOff)
@@ -3157,7 +3382,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
           ai.skipJungleUntil = 10;
           const baseLn = laneById(h.lane);
           ai.escapeTo = laneSpot(baseLn, progressOf(baseLn, pos).s, h.laneOff);
-          ai.escapeTime = 1.4;
+          ai.escapeTime = 3;
           const nearTree = (scenery?.trees ?? []).find((t) => Math.hypot(pos.x - t.x, pos.z - t.z) < t.r + 1.2);
           if (nearTree) {
             const away = flat(pos.clone().sub(new THREE.Vector3(nearTree.x, 0, nearTree.z)));
@@ -3170,6 +3395,26 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     } else {
       ai.lastPos.copy(pos);
       ai.stuckTime = 0;
+    }
+    // Detector de vaivén: caminó casi 4 s seguidos pero acabó en el mismo sitio (va y vuelve entre dos decisiones)
+    if (!ai.oscFrom) ai.oscFrom = pos.clone();
+    ai.oscT = (ai.oscT || 0) + delta;
+    if (moved) ai.oscMoving = (ai.oscMoving || 0) + delta;
+    if (ai.oscT >= 4) {
+      if (ai.oscMoving > 3.2 && pos.distanceTo(ai.oscFrom) < 2.2 && !(ai.target?.alive && isHero(ai.target))) {
+        ai.target = null;
+        ai.roamLane = null;
+        ai.skipJungleUntil = 8;
+        ai.holding = false;
+        // Ir con decisión a su puesto en el carril, unos pasos hacia el frente
+        const baseLn = laneById(h.lane);
+        const s = THREE.MathUtils.clamp(progressOf(baseLn, pos).s + fwdOf(h.team) * 6, 8, baseLn.length - 8);
+        ai.escapeTo = laneSpot(baseLn, s, h.laneOff);
+        ai.escapeTime = 3;
+      }
+      ai.oscFrom.copy(pos);
+      ai.oscT = 0;
+      ai.oscMoving = 0;
     }
     return moved;
   }
@@ -3752,9 +3997,15 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     lobby.show("start");
   }
 
-  const mapEvents = { meteorRain: 0, earthquake: 0, goldRush: 0, frenzy: 0, iceAge: 0, lightningStorm: 0, noCooldown: 0, titanMode: 0, vampire: 0, enemySlow: 0, mTick: 0, eTick: 0, iTick: 0, lTick: 0, vTick: 0 };
+  const mapEvents = { meteorRain: 0, earthquake: 0, goldRush: 0, frenzy: 0, iceAge: 0, lightningStorm: 0, noCooldown: 0, titanMode: 0, vampire: 0, enemySlow: 0, mTick: 0, eTick: 0, iTick: 0, lTick: 0, vTick: 0, sTick: 0 };
+  // Equipo al que favorece cada evento del mapa (el del regalo); sin dato, el del jugador
+  const eventSide = {};
+  const side = (k) => eventSide[k] || player?.team || "blue";
+  // Un héroe de ese equipo firma el daño del evento, así golpea al equipo contrario
+  const champ = (team) => heroes.find((h) => h.team === team && h.alive) ?? heroes.find((h) => h.team === team) ?? player;
   function resetMapEvents() {
     for (const k in mapEvents) mapEvents[k] = 0;
+    for (const k in eventSide) delete eventSide[k];
     for (const h of heroes) h.obj?.scale?.setScalar(1);
     eventsEl.innerHTML = "";
   }
@@ -3785,7 +4036,9 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         mesh.rotation.x = -Math.PI / 2;
         mesh.position.set(at.x, 0.07, at.z);
         scene.add(mesh);
-        zones.push({ at, s: { radius: 3.2, stun: 0.5, color: "#ff6a2a" }, t: 0, delay: 0.85, mesh, from: player, damage: 170 });
+        zones.push({ at, s: { radius: 3.2, stun: 0.5, color: "#ff6a2a" }, t: 0, delay: 0.85, mesh, from: champ(side("meteorRain")), damage: 170 });
+        // Cae el meteorito: la hoja pasa por la caída, el impacto y el humo
+        sheetFx("mapa-meteorito", at.clone().setY(1.6), 8, { dur: 1.5 });
       }
     }
     if (mapEvents.earthquake > 0) {
@@ -3797,21 +4050,26 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         cueAt(camLook, "slam");
         for (const u of units) {
           if (!u.alive || u.kind === "tower" || u.kind === "core") continue;
-          if (u.team !== player?.team) {
+          if (u.team !== side("earthquake")) {
             u.slow = Math.max(u.slow ?? 0, 1.5);
-            damage(u, 65, { from: player });
+            damage(u, 65, { from: champ(side("earthquake")) });
           }
         }
         if (player) ring(player.obj.position, 8, "#ff9a4d", 0.7);
+        // Grietas y rocas junto a los enemigos cercanos y alrededor del jugador
+        if (player) sheetFx("mapa-terremoto", player.obj.position.clone().setY(0.15), 9, { dur: 1.3, ground: true });
+        for (const u of units) {
+          if (u.alive && u.kind === "hero" && u.team !== side("earthquake")) sheetFx("mapa-terremoto", u.obj.position.clone().setY(0.15), 6, { dur: 1.1, ground: true });
+        }
       }
     }
     if (mapEvents.goldRush > 0) {
       mapEvents.goldRush = Math.max(0, mapEvents.goldRush - delta);
-      for (const h of heroes) if (h.alive && h.team === player?.team) h.gold += 10 * delta;
+      for (const h of heroes) if (h.alive && h.team === side("goldRush")) h.gold += 10 * delta;
     }
     if (mapEvents.frenzy > 0) {
       mapEvents.frenzy = Math.max(0, mapEvents.frenzy - delta);
-      for (const h of heroes) if (h.alive && h.team === player?.team) h.haste = Math.max(h.haste, 0.5);
+      for (const h of heroes) if (h.alive && h.team === side("frenzy")) h.haste = Math.max(h.haste, 0.5);
     }
     if (mapEvents.iceAge > 0) {
       mapEvents.iceAge = Math.max(0, mapEvents.iceAge - delta);
@@ -3821,10 +4079,13 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         cueAt(camLook, "hit");
         for (const u of units) {
           if (!u.alive || u.kind === "tower" || u.kind === "core") continue;
-          if (u.team !== player?.team) {
+          if (u.team !== side("iceAge")) {
             u.slow = Math.max(u.slow ?? 0, 2.2);
             u.stun = Math.max(u.stun ?? 0, 0.65);
-            if (u.kind === "hero") ring(u.obj.position, 2.4, "#8be8ff", 0.6);
+            if (u.kind === "hero") {
+              ring(u.obj.position, 2.4, "#8be8ff", 0.6);
+              sheetFx("mapa-hielo", u.obj.position.clone().setY(0.9), 4.5, { dur: 1.0 });
+            }
           }
         }
       }
@@ -3834,7 +4095,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       mapEvents.lTick -= delta;
       if (mapEvents.lTick <= 0) {
         mapEvents.lTick = 2.0;
-        const targets = [...units].filter((u) => u.alive && u.team !== player?.team && (u.kind === "hero" || u.kind === "minion"));
+        const targets = [...units].filter((u) => u.alive && u.team !== side("lightningStorm") && (u.kind === "hero" || u.kind === "minion"));
         const target = targets.length ? targets[Math.floor(Math.random() * targets.length)] : null;
         if (target) {
           const at = target.obj.position.clone().setY(0);
@@ -3842,13 +4103,14 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
           mesh.rotation.x = -Math.PI / 2;
           mesh.position.set(at.x, 0.08, at.z);
           scene.add(mesh);
-          zones.push({ at, s: { radius: 2.6, stun: 0.6, color: "#78e8ff" }, t: 0, delay: 0.45, mesh, from: player, damage: 190 });
+          zones.push({ at, s: { radius: 2.6, stun: 0.6, color: "#78e8ff" }, t: 0, delay: 0.45, mesh, from: champ(side("lightningStorm")), damage: 190 });
+          sheetFx("mapa-rayo", at.clone().setY(2.2), 7, { dur: 0.9 });
         }
       }
     }
     if (mapEvents.noCooldown > 0) {
       mapEvents.noCooldown = Math.max(0, mapEvents.noCooldown - delta);
-      for (const h of heroes) if (h.alive && h.team === player?.team) {
+      for (const h of heroes) if (h.alive && h.team === side("noCooldown")) {
         h.cd.s1 = h.cd.s2 = h.cd.s3 = 0;
         h.mana = h.maxMana;
       }
@@ -3856,7 +4118,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     if (mapEvents.titanMode > 0) {
       mapEvents.titanMode = Math.max(0, mapEvents.titanMode - delta);
       const scl = mapEvents.titanMode > 0 ? 1.32 : 1;
-      for (const h of heroes) if (h.team === player?.team) {
+      for (const h of heroes) if (h.team === side("titanMode")) {
         h.obj?.scale?.setScalar(scl);
         if (mapEvents.titanMode > 0 && h.alive) {
           h.buffs.red = Math.max(h.buffs.red ?? 0, 1);
@@ -3871,7 +4133,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       if (mapEvents.vTick <= 0) {
         mapEvents.vTick = 1.2;
         for (const h of heroes) {
-          if (!h.alive || h.team !== player?.team) continue;
+          if (!h.alive || h.team !== side("vampire")) continue;
           let drained = 0;
           for (const u of units) {
             if (!u.alive || u.team === h.team || u.kind === "tower" || u.kind === "core") continue;
@@ -3889,9 +4151,17 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     }
     if (mapEvents.enemySlow > 0) {
       mapEvents.enemySlow = Math.max(0, mapEvents.enemySlow - delta);
+      // Charcos de pantano bajo los héroes enemigos
+      mapEvents.sTick -= delta;
+      if (mapEvents.sTick <= 0) {
+        mapEvents.sTick = 1.6;
+        for (const u of units) {
+          if (u.alive && u.kind === "hero" && u.team !== side("enemySlow")) sheetFx("mapa-pantano", u.obj.position.clone().setY(0.15), 5, { dur: 1.6, ground: true });
+        }
+      }
       for (const u of units) {
         if (!u.alive || u.kind === "tower" || u.kind === "core") continue;
-        if (u.team !== player?.team) u.slow = Math.max(u.slow ?? 0, 0.5);
+        if (u.team !== side("enemySlow")) u.slow = Math.max(u.slow ?? 0, 0.5);
       }
     }
   }
@@ -3934,35 +4204,41 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       }
     } else if (ev.type === "turtle" || ev.type === "boss") {
       say(`🎁 @${ev.user} envió ${ev.gift} (¡Jefe aliado!)`, 3);
-      announceVoice("¡Jefe aliado invocado!");
+      announceVoice("¡Jefe aliado invocado!", "Allied boss summoned!");
       if (isHost) spawnSummon(ev.type, team);
     } else if (ev.type === "meteorRain") {
       mapEvents.meteorRain = Math.max(mapEvents.meteorRain, ev.dur || 120);
+      eventSide.meteorRain = team;
       say(`☄️ @${ev.user} (${ev.gift}): ¡LLUVIA DE METEORITOS (2 min)!`, 3.5);
-      announceVoice("¡Lluvia de meteoritos!");
+      announceVoice("¡Lluvia de meteoritos!", "Meteor shower!");
     } else if (ev.type === "earthquake") {
       mapEvents.earthquake = Math.max(mapEvents.earthquake, ev.dur || 60);
+      eventSide.earthquake = team;
       say(`🌋 @${ev.user} (${ev.gift}): ¡TERREMOTO EN EL MAPA (1 min)!`, 3.5);
-      announceVoice("¡Terremoto!");
+      announceVoice("¡Terremoto!", "Earthquake!");
     } else if (ev.type === "goldRush") {
       mapEvents.goldRush = Math.max(mapEvents.goldRush, ev.dur || 45);
+      eventSide.goldRush = team;
       say(`🪙 @${ev.user} (${ev.gift}): ¡FIEBRE DE ORO!`, 3);
-      announceVoice("¡Fiebre de oro!");
+      announceVoice("¡Fiebre de oro!", "Gold rush!");
     } else if (ev.type === "frenzy") {
       mapEvents.frenzy = Math.max(mapEvents.frenzy, ev.dur || 45);
+      eventSide.frenzy = team;
       say(`⚡ @${ev.user} (${ev.gift}): ¡FURIA DE VELOCIDAD!`, 3);
-      announceVoice("Fury activated!");
+      announceVoice("¡Furia de velocidad!", "Fury activated!");
     } else if (ev.type === "iceAge") {
       mapEvents.iceAge = Math.max(mapEvents.iceAge, ev.dur || 30);
+      eventSide.iceAge = team;
       say(`❄️ @${ev.user} (${ev.gift || "Hielo"}): ¡EDAD DE HIELO (30s)!`, 3);
-      announceVoice("Ice age!");
+      announceVoice("¡Edad de hielo!", "Ice age!");
     } else if (ev.type === "lightningStorm") {
       mapEvents.lightningStorm = Math.max(mapEvents.lightningStorm, ev.dur || 35);
+      eventSide.lightningStorm = team;
       say(`🌩️ @${ev.user} (${ev.gift || "Tormenta"}): ¡TORMENTA ELÉCTRICA!`, 3);
-      announceVoice("Lightning storm!");
+      announceVoice("¡Tormenta eléctrica!", "Lightning storm!");
     } else if (ev.type === "shieldWall") {
       say(`🛡️ @${ev.user} (${ev.gift || "Escudo"}): ¡ESCUDO DIVINO!`, 2.8);
-      announceVoice("Divine shield!");
+      announceVoice("¡Escudo divino!", "Divine shield!");
       if (isHost) {
         for (const h of heroes) if (h.alive && h.team === team) {
           h.shield = Math.max(h.shield || 0, 450);
@@ -3972,11 +4248,12 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       }
     } else if (ev.type === "noCooldown") {
       mapEvents.noCooldown = Math.max(mapEvents.noCooldown, ev.dur || 20);
+      eventSide.noCooldown = team;
       say(`⏳ @${ev.user} (${ev.gift || "Reloj"}): ¡PODERES SIN ENFRIAMIENTO!`, 3);
-      announceVoice("Unlimited power!");
+      announceVoice("¡Poder ilimitado!", "Unlimited power!");
     } else if (ev.type === "xpBoost") {
       say(`⭐ @${ev.user} (${ev.gift || "Estrella"}): ¡LLUVIA DE EXPERIENCIA!`, 2.8);
-      announceVoice("Experience boost!");
+      announceVoice("¡Lluvia de experiencia!", "Experience boost!");
       if (isHost) {
         for (const h of heroes) if (h.team === team) {
           gainXp(h, 350);
@@ -3985,8 +4262,9 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       }
     } else if (ev.type === "titanMode") {
       mapEvents.titanMode = Math.max(mapEvents.titanMode, ev.dur || 30);
+      eventSide.titanMode = team;
       say(`👑 @${ev.user} (${ev.gift || "Corona"}): ¡MODO TITÁN ACTIVADO!`, 3);
-      announceVoice("Titan mode!");
+      announceVoice("¡Modo titán!", "Titan mode!");
       if (isHost) {
         for (const h of heroes) if (h.alive && h.team === team) {
           h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.35);
@@ -3997,7 +4275,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       }
     } else if (ev.type === "reviveAll") {
       say(`👼 @${ev.user} (${ev.gift || "Fénix"}): ¡RESURRECCIÓN DEL EQUIPO!`, 3);
-      announceVoice("Team resurrected!");
+      announceVoice("¡Equipo resucitado!", "Team resurrected!");
       if (isHost) {
         for (const h of heroes) if (h.team === team) {
           if (!h.alive) h.respawn = 0.05;
@@ -4007,12 +4285,13 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       }
     } else if (ev.type === "vampire") {
       mapEvents.vampire = Math.max(mapEvents.vampire, ev.dur || 30);
+      eventSide.vampire = team;
       say(`🧛 @${ev.user} (${ev.gift || "Murciélago"}): ¡ROBO DE VIDA ACTIVO!`, 3);
-      announceVoice("Vampire mode!");
+      announceVoice("¡Robo de vida!", "Vampire mode!");
     } else if (ev.type === "chaosWave") {
       const label = team === "blue" ? "AZUL" : "ROJA";
       say(`⚔️ @${ev.user} (${ev.gift || "Ejército"}): ¡MEGA OLEADA ${label} EN LOS 3 CARRILES!`, 3);
-      announceVoice(team === allyTeam ? "Mega wave incoming!" : "Enemy mega wave incoming!");
+      announceVoice(team === allyTeam ? "¡Llega una mega oleada aliada!" : "¡Cuidado, mega oleada enemiga!", team === allyTeam ? "Mega wave incoming!" : "Enemy mega wave incoming!");
       if (isHost) {
         for (const lane of scenery.lanes) {
           for (let i = 0; i < 4; i++) {
@@ -4024,7 +4303,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       }
     } else if (ev.type === "nuke") {
       say(`💣 @${ev.user} (${ev.gift || "Bomba"}): ¡MEGA BOMBARDEO ENEMIGO!`, 3);
-      announceVoice("Tactical nuke incoming!");
+      announceVoice("¡Bombardeo en camino!", "Bombardment incoming!");
       if (isHost) {
         shake(0.8);
         const enemies = heroes.filter((h) => h.alive && h.team !== team);
@@ -4034,16 +4313,18 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
           mesh.rotation.x = -Math.PI / 2;
           mesh.position.set(at.x, 0.08, at.z);
           scene.add(mesh);
-          zones.push({ at, s: { radius: 4.2, stun: 1.0, color: "#ff3d5a" }, t: 0, delay: 0.75, mesh, from: player, damage: 320 });
+          zones.push({ at, s: { radius: 4.2, stun: 1.0, color: "#ff3d5a" }, t: 0, delay: 0.75, mesh, from: champ(team), damage: 320 });
+          sheetFx("mapa-bombardeo", at.clone().setY(1.8), 11, { dur: 1.8 });
         }
       }
     } else if (ev.type === "enemySlow") {
       mapEvents.enemySlow = Math.max(mapEvents.enemySlow, ev.dur || 25);
+      eventSide.enemySlow = team;
       say(`🐌 @${ev.user} (${ev.gift || "Pantano"}): ¡PANTANO ENEMIGO (25s)!`, 3);
-      announceVoice("Enemy slowed!");
+      announceVoice("¡Enemigos atrapados en el pantano!", "Enemies slowed!");
     } else if (ev.type === "megaGold") {
       say(`💰 @${ev.user}: ¡+250 Oro al equipo!`, 2.8);
-      announceVoice("Gold shower!");
+      announceVoice("¡Lluvia de oro!", "Gold shower!");
       if (isHost) {
         for (const h of heroes) if (h.team === team) {
           giveGold(h, 250, h.obj.position);
