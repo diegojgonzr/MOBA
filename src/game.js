@@ -4897,6 +4897,10 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       kdaNums[1].textContent = player.deaths;
       kdaNums[2].textContent = player.assists;
       drawBoard();
+      if (goldBtn.querySelector("span")?.textContent !== String(Math.floor(player.gold))) {
+        drawGold();
+        if (shop.classList.contains("open")) refreshShop();
+      }
       if (net) {
         const ms = net.ping;
         pingEl.style.display = "flex";
