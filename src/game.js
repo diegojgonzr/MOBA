@@ -3280,8 +3280,14 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   /* ---------- cámara (en diagonal a 45°) ---------- */
   const camGoal = new THREE.Vector3();
   const camLook = new THREE.Vector3(0, 0, SPAWN_Z.blue);
+  let camZoom = 1;
+  window.addEventListener("wheel", (e) => {
+    if (!match || ended || e.target.closest?.(".tt-panel, .shop, .settings-panel")) return;
+    e.preventDefault();
+    camZoom = THREE.MathUtils.clamp(camZoom * (e.deltaY > 0 ? 1.09 : 0.92), 0.55, 1.85);
+  }, { passive: false });
   function placeCamera(delta) {
-    const h = tuning.get("camera.height");
+    const h = tuning.get("camera.height") * camZoom;
     camera.position.sub(shakeOff);
     shakeOff.set(0, 0, 0);
     const focus = camFollow ? camFollow.obj.position : camFree && player && !player.alive ? camFree : player ? player.obj.position : new THREE.Vector3(0, 0, 20);
