@@ -2782,7 +2782,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   }
   // Camina hacia un punto del carril del bot; si se ha alejado del camino, vuelve primero a él.
   function walkLane(h, s, delta, pace) {
-    const lane = laneById(h.lane);
+    const lane = laneById(h.ai?.roamLane || h.lane);
     const pos = h.obj.position;
     const behindCore = (h.team === "blue" && pos.z > CORE_Z - 1.5 && s > 6) || (h.team === "red" && pos.z < -CORE_Z + 1.5 && s < lane.length - 6);
     const here = progressOf(lane, pos);
@@ -2834,6 +2834,23 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       }
     }
   }
+  function laneNeedingHelp(h) {
+    if (scenery.lanes.length <= 1) return null;
+    for (const ln of scenery.lanes) {
+      if (ln.id === h.lane) continue;
+      const towerDanger = [...units].some(
+        (u) => u.kind === "tower" && u.alive && u.team === h.team && u.lane === ln.id &&
+          heroes.some((e) => e.alive && e.team !== h.team && e.obj.position.distanceTo(u.obj.position) < 12),
+      );
+      if (towerDanger) return ln.id;
+      const allyNeed = heroes.some(
+        (a) => a.alive && a.team === h.team && a !== h && a.lane === ln.id && a.hp < a.maxHp * 0.65 &&
+          heroes.some((e) => e.alive && e.team !== h.team && e.obj.position.distanceTo(a.obj.position) < 11),
+      );
+      if (allyNeed) return ln.id;
+    }
+    return null;
+  }
   function updateBot(h, delta) {
     const busy = runAction(h, delta);
     if (busy || h.stun > 0) return false;
@@ -2865,6 +2882,8 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       return false;
     }
     ai.think -= delta;
+    if (ai.roamUntil > 0) ai.roamUntil -= delta;
+    if (ai.roamLane && ai.roamUntil <= 0) ai.roamLane = null;
     if (ai.think <= 0) {
       ai.think = 0.28;
       const prev = ai.target;
@@ -2897,6 +2916,13 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         }
         const jungle = best && isHero(best) ? null : jungleTarget(h);
         ai.target = best && (isHero(best) || !jungle) ? best : jungle || best;
+        if (!ai.target) {
+          const helpLane = laneNeedingHelp(h);
+          if (helpLane) {
+            ai.roamLane = helpLane;
+            ai.roamUntil = 10;
+          }
+        }
       }
       // Habilidades
       const tg = ai.target;
@@ -2919,11 +2945,12 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       }
     }
     const threat = towerThreat(h.team, pos);
-    const lane = laneById(h.lane);
+    const lane = laneById(ai.roamLane || h.lane);
     const f = fwdOf(h.team);
     const sNow = progressOf(lane, pos).s;
     if (ai.retreat || (threat && threat.target === h)) {
       ai.holding = false;
+      ai.roamLane = null;
       // A la base por su carril (atajar por la jungla lo dejaría atrapado entre árboles).
       if (ai.retreat && pos.distanceTo(home) < 12) {
         const goal = flat(home.clone().sub(pos));
@@ -2939,16 +2966,32 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       ai.holding = false;
       return engage(h, ai.target, delta);
     }
-    // Avanzar de forma independiente por su carril sin devolverse cuando salen nuevos minions en base.
+    // Avanzar hacia el frente del carril (oleada enemiga, torre aliada amenazada o borde seguro de torre enemiga).
+    const enemyInLane = [...units]
+      .filter((u) => u.alive && u.team !== h.team && (u.kind === "hero" || u.kind === "minion") && progressOf(lane, u.obj.position).off < 8)
+      .map((u) => ({ u, s: progressOf(lane, u.obj.position).s }))
+      .sort((a, b) => (f > 0 ? a.s - b.s : b.s - a.s));
     const enemyTowers = [...units]
       .filter((u) => u.kind === "tower" && u.alive && u.team !== h.team && u.lane === lane.id)
       .map((u) => ({ u, s: progressOf(lane, u.obj.position).s }))
       .sort((a, b) => (f > 0 ? a.s - b.s : b.s - a.s));
+    const allyTowers = [...units]
+      .filter((u) => u.kind === "tower" && u.alive && u.team === h.team && u.lane === lane.id)
+      .map((u) => ({ u, s: progressOf(lane, u.obj.position).s }))
+      .sort((a, b) => (f > 0 ? b.s - a.s : a.s - b.s));
     let gs = f > 0 ? lane.length - 8 : 8;
     if (enemyTowers.length) {
       const nextT = enemyTowers[0];
       const hasCover = minions.some((m) => m.alive && m.team === h.team && m.obj.position.distanceTo(nextT.u.obj.position) < nextT.u.range);
       if (!hasCover) gs = nextT.s - f * (nextT.u.range + 2.5);
+    }
+    if (enemyInLane.length) {
+      const eS = enemyInLane[0].s;
+      if (f > 0 ? eS < gs : eS > gs) gs = eS;
+    } else if (allyTowers.length && (f > 0 ? sNow < allyTowers[0].s : sNow > allyTowers[0].s)) {
+      // Si aún está detrás de su torre aliada más adelantada, bajar como mínimo hasta delante de esa torre.
+      const minFront = allyTowers[0].s + f * 3.5;
+      if (f > 0 ? gs < minFront : gs > minFront) gs = minFront;
     }
     const spot = laneSpot(lane, gs, h.laneOff);
     const dist = flat(spot.clone().sub(pos)).length();
