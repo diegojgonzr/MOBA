@@ -145,10 +145,20 @@ class MobaRoom extends Room {
       const gift = data?.giftName || "Regalo";
       const gLow = gift.toLowerCase();
       const diamonds = Number(data?.diamondCount || 1) * Number(data?.repeatCount || 1);
-      // Revisar primero la asignación personalizada de regalo → evento
-      for (const [evKey, pattern] of Object.entries(this.tiktokGifts || {})) {
-        const names = String(pattern || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-        if (names.some((n) => gLow.includes(n))) {
+      // Revisar asignación por valor en monedas (primero coincidencia exacta; si no, el mayor umbral <= monedas)
+      const entries = Object.entries(this.tiktokGifts || {}).filter(([, c]) => Number(c) > 0);
+      if (entries.length) {
+        const exact = entries.filter(([, c]) => Number(c) === diamonds);
+        if (exact.length) {
+          const [evKey] = exact[Math.floor(Math.random() * exact.length)];
+          this.broadcast("tiktokEvent", { type: evKey, user, gift, diamonds });
+          return;
+        }
+        const under = entries.filter(([, c]) => Number(c) <= diamonds).sort((a, b) => Number(b[1]) - Number(a[1]));
+        if (under.length) {
+          const topCoins = Number(under[0][1]);
+          const tied = under.filter(([, c]) => Number(c) === topCoins);
+          const [evKey] = tied[Math.floor(Math.random() * tied.length)];
           this.broadcast("tiktokEvent", { type: evKey, user, gift, diamonds });
           return;
         }
