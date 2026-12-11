@@ -205,8 +205,9 @@ const WEAPONS = {
     fallback.add(arc, string);
     body.add(fallback);
     const placed = placeModel("models/arco-lira.glb", body);
-    // El recurso normalizado se apoya en y=0; centrar la empuñadura en la mano.
-    placed.holder.position.set(0, -0.58, 0);
+    // El recurso normalizado se apoya en y=0; centrar la empuñadura en la mano y orientar la madera hacia adelante.
+    placed.holder.position.set(0.04, -0.58, 0.06);
+    placed.holder.rotation.y = Math.PI;
     placed.holder.visible = false;
     placed.ready.then(({ model }) => {
       if (!model) return;
@@ -245,8 +246,8 @@ function arm(model, loadout, rot) {
     w.scale.multiplyScalar(s);
     w.position.multiplyScalar(s);
     // Desplazar el agarre de la muñeca hacia el centro de la palma
-    w.position.y += 0.12 * s;
-    if (kind !== "shield") w.position.z += 0.03 * s;
+    w.position.y += (kind === "mace" ? 0.2 : 0.12) * s;
+    if (kind !== "shield") w.position.z += (kind === "mace" ? -0.02 : 0.03) * s;
     w.rotation.set(rot.x, rot.y, rot.z);
     if (bone === "LeftHand" && kind === "dagger") w.scale.x *= -1;
     hand.add(w);
