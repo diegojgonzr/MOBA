@@ -48,6 +48,9 @@ export async function connectMatch({ url, mode, name }) {
     pickHero(heroId) {
       room.send("pickHero", { heroId });
     },
+    setSpell(spell) {
+      room.send("setSpell", { spell });
+    },
     sendInput(input) {
       room.send("input", input);
     },

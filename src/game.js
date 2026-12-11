@@ -13,6 +13,7 @@ import { connectMatch } from "./net.js";
 import { settings, createSettingsPanel } from "./settings.js";
 import { loadItem, saveItem } from "./store.js";
 import { HEROES, ROLES, heroById, BUILDS } from "./heroes.js";
+import { BATTLE_SPELLS, spellById, defaultSpellFor } from "./spells.js";
 import { MODES, CORE_Z, FIELD, CAMPS, BOSS_PIT, TURTLE_PIT, RIVER, riverPoints, riverHalf, riverZ, buildScenery, clampToMap, pointAt, laneSpot, progressOf, dirAt } from "./map.js";
 
 const BLUE = "#3b8bff";
@@ -372,6 +373,13 @@ html[data-input=touch] #ui .skills,html[data-input=touch] #ui .hint{display:none
 #ui .recall svg{width:22px;height:22px;display:block;margin:0 auto}
 html[data-input=touch] #ui .recall{right:calc(184px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));width:44px;height:44px;font-size:8px}
 #ui .recall.on{background:radial-gradient(circle at 35% 30%,#ffe08a,#c98a1a)}
+#ui .spell-btn{position:absolute;right:calc(302px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:50%;border:2.5px solid #25f4ee;background:radial-gradient(circle at 35% 30%,#2a5bc4,#0d214f);color:#fff;font:800 10px system-ui,sans-serif;display:grid;place-items:center;text-align:center;cursor:pointer;box-shadow:0 3px 10px #0008;overflow:hidden;pointer-events:auto}
+#ui .spell-btn span{font-size:18px;line-height:1}
+#ui .spell-btn kbd{font-size:9px;opacity:.85}
+#ui .spell-btn::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#000b calc(var(--cd,0)*360deg),transparent 0)}
+#ui .spell-btn em{position:absolute;inset:0;display:grid;place-items:center;z-index:2;font:900 15px system-ui,sans-serif;font-style:normal;color:#fff;text-shadow:0 2px 2px #000}
+html[data-input=touch] #ui .spell-btn{right:calc(234px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));width:44px;height:44px}
+html[data-input=touch] #ui .spell-btn span{font-size:15px}
 #ui .channel{display:none;position:absolute;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);width:220px;padding:4px 8px 6px;border-radius:10px;background:#0b1630dd;border:2px solid #7fe0b0;color:#fff;font:800 12px system-ui,sans-serif;text-align:center}
 #ui .channel i{display:block;height:5px;margin-top:4px;border-radius:3px;background:linear-gradient(90deg,#7fe0b0,#2fbf80)}
 #ui .bar.neutral i{background:linear-gradient(#ffe08a,#c98a1a)}
@@ -933,7 +941,9 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     settingsPanel.toggle();
   });
   addEventListener("keydown", (e) => {
-    if (e.code === "Tab" && hud.style.display !== "none" && match && !ended) {
+    if (e.code === "KeyF" && hud.style.display !== "none" && match && !ended && player) {
+      castBattleSpell(player);
+    } else if (e.code === "Tab" && hud.style.display !== "none" && match && !ended) {
       e.preventDefault();
       toggleBoard();
     } else if (e.code === "Escape" && hud.style.display !== "none") {
@@ -975,7 +985,16 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     killFx.classList.add("on");
   }
   hud.append(killFx);
-  hud.append(hint, deadText, skillBar, banner, goldBtn, slots, shop, minimap, pingEl, tiktokEl, ttTestBtn, ttCfgBtn, ttOverlay, ttPanel, ttCfgPanel, score, kdaEl, eventsEl, autoTag, buffBar, recallBtn, channel, boardEl, endScreen, cfgBtn);
+  const spellBtn = document.createElement("button");
+  spellBtn.type = "button";
+  spellBtn.className = "spell-btn hit";
+  spellBtn.innerHTML = `<span>🗡️</span><kbd>F</kbd><em></em>`;
+  spellBtn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (player) castBattleSpell(player);
+  });
+  hud.append(hint, deadText, skillBar, banner, goldBtn, slots, shop, minimap, pingEl, tiktokEl, ttTestBtn, ttCfgBtn, ttOverlay, ttPanel, ttCfgPanel, score, kdaEl, eventsEl, autoTag, buffBar, recallBtn, spellBtn, channel, boardEl, endScreen, cfgBtn);
   hud.style.display = "none";
   let speechGeneration = 0;
   let finishBrowserSpeech = null;
@@ -1593,7 +1612,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       } else gainXp(killer, 160);
     }
   }
-  const intervalOf = (h) => Math.max(0.32, h.def.interval * Math.max(0.65, 1 - 0.02 * lvlK(h))) * (h.haste > 0 ? 0.6 : 1);
+  const intervalOf = (h) => Math.max(0.24, h.def.interval * Math.max(0.65, 1 - 0.02 * lvlK(h))) * (h.haste > 0 ? 0.6 : 1) * (h.inspire > 0 ? 0.52 : 1);
   const cdOf = (h, s, i) => {
     const sLvl = i != null ? (h.skillLvls?.[i] ?? 1) : 1;
     return h === player && tuning.held("nocd") ? 0.15 : s.cd * (1 - 0.08 * (sLvl - 1)) * (1 - bonus(h, "cdr")) * (hasBuff(h, "blue") ? 0.7 : 1);
@@ -1636,6 +1655,12 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       xp: 0,
       skillLvls: slot.isPlayer ? [0, 0, 0] : [1, 0, 0],
       skillPts: slot.isPlayer ? 1 : 0,
+      spell: slot.spell || defaultSpellFor(slot.role),
+      spellCd: 0,
+      inspire: 0,
+      purifyImmune: 0,
+      sprintImmune: 0,
+      vengeance: 0,
       mana: 300,
       recall: null,
       gold: 0,
@@ -1705,6 +1730,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         }
         if (ri.upgradeSkill != null) upgradeSkill(rh, ri.upgradeSkill);
         if (ri.buyItem) buyItemFor(rh, ri.buyItem);
+        if (ri.battleSpell) castBattleSpell(rh);
       });
       net.room.onMessage("state", (snap) => {
         if (!isHost) applyNetState(snap);
@@ -1738,6 +1764,10 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       if (lineup.tiktokUser) connectTikTokChannel(lineup.tiktokUser, lineup.serverUrl);
     }
     player = heroes.find((h) => h.isPlayer);
+    const spDef = spellById(player?.spell);
+    spellBtn.querySelector("span").textContent = spDef.icon;
+    spellBtn.title = `${spDef.name} (${spDef.en}) · ${spDef.cd}s (F)`;
+    revitalizeZones.length = 0;
     setCameraYaw(CAM_YAW + (player?.team === "red" ? Math.PI : 0));
     score.children[0].className = player?.team === "red" ? "r" : "b";
     score.children[2].className = player?.team === "red" ? "b" : "r";
@@ -1827,7 +1857,13 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     if (!target.alive) return;
     const from = opts.from;
     if (target === player && tuning.held("god")) amount = 0;
-    if (isHero(target)) amount *= 1 - bonus(target, "armor");
+    if (isHero(target) && !opts.trueDamage) amount *= 1 - bonus(target, "armor") * (from?.inspire > 0 ? 0.4 : 1);
+    if (isHero(target) && target.vengeance > 0 && amount > 0 && !opts.noReflect) {
+      amount *= 0.65;
+      if (from && from.alive && from !== target && from.team !== target.team) {
+        damage(from, amount * 0.5, { from: target, noReflect: true });
+      }
+    }
     if (isHero(from) && from.team === "red") amount *= tuning.get("bots.redDamage");
     // Tortuga y Señor del Río aliados: aguantan las torres y las derriban más rápido
     const structure = (u) => u?.kind === "tower" || u?.kind === "core";
@@ -1850,6 +1886,9 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     target.hp -= amount;
     target.flash = 0.12;
     target.lastHit = 0;
+    if (isHero(from) && from.inspire > 0 && amount > 0) {
+      from.hp = Math.min(from.maxHp, from.hp + 45);
+    }
     if (isHero(from) && isHero(target)) {
       const now = match?.time ?? 0;
       target.lastHeroHit = { by: from, at: now };
@@ -3254,6 +3293,105 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     keepInside(pos);
     return true;
   }
+  const revitalizeZones = [];
+  function castBattleSpell(h) {
+    if (!h || !h.alive || h.spellCd > 0) return false;
+    if (h === player && !isHost && net) {
+      net.sendInput({ battleSpell: true });
+      sound.cue("click");
+      return true;
+    }
+    const sp = spellById(h.spell);
+    if (h.stun > 0 && sp.id !== "purify") return false;
+    const pos = h.obj.position;
+    let used = true;
+    if (sp.id === "execute") {
+      const target = enemiesOf(h).filter((e) => isHero(e) && e.obj.position.distanceTo(pos) <= 5.8).sort((a, b) => a.hp - b.hp)[0];
+      if (!target) return false;
+      const dmg = 220 + 28 * h.level + 0.18 * (target.maxHp - target.hp);
+      damage(target, dmg, { from: h, trueDamage: true, big: true });
+      ring(target.obj.position, 1.8, "#ff4d4d", 0.5);
+    } else if (sp.id === "retribution") {
+      const target = [...monsters, ...minions].filter((u) => u.alive && u.team !== h.team && u.obj.position.distanceTo(pos) <= 6.8).sort((a, b) => a.obj.position.distanceTo(pos) - b.obj.position.distanceTo(pos))[0];
+      if (!target) return false;
+      damage(target, 550 + 45 * h.level, { from: h, trueDamage: true, big: true });
+      if (target.kind === "monster") h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.12);
+      ring(target.obj.position, 2.0, "#4de8ff", 0.5);
+    } else if (sp.id === "inspire") {
+      h.inspire = 5;
+      ring(pos, 2.0, "#ff8b3d", 0.6);
+    } else if (sp.id === "sprint") {
+      h.haste = Math.max(h.haste, 6);
+      h.slow = 0;
+      h.sprintImmune = 6;
+      ring(pos, 1.8, "#5aa8ff", 0.6);
+    } else if (sp.id === "revitalize") {
+      revitalizeZones.push({ pos: pos.clone(), team: h.team, left: 4, tick: 0, rate: 75 + 10 * h.level });
+      ring(pos, 4.2, "#7dff8a", 0.8);
+    } else if (sp.id === "aegis") {
+      h.shield = Math.max(h.shield || 0, 380 + 45 * h.level);
+      h.shieldTime = Math.max(h.shieldTime || 0, 5);
+      ring(pos, 2.1, "#6ad7ff", 0.6);
+    } else if (sp.id === "petrify") {
+      ring(pos, 4.5, "#d8c78a", 0.6);
+      shake(0.3);
+      for (const e of enemiesOf(h)) {
+        if (e.kind !== "tower" && e.kind !== "core" && e.obj.position.distanceTo(pos) <= 4.5 + e.radius) {
+          e.stun = Math.max(e.stun || 0, 1.2);
+          damage(e, 160 + 20 * h.level, { from: h });
+        }
+      }
+    } else if (sp.id === "purify") {
+      h.stun = 0;
+      h.slow = 0;
+      h.purifyImmune = 1.5;
+      h.haste = Math.max(h.haste, 1.5);
+      ring(pos, 2.0, "#fff4b0", 0.6);
+    } else if (sp.id === "flameshot") {
+      const target = enemiesOf(h).filter((e) => isHero(e) && e.obj.position.distanceTo(pos) <= 16).sort((a, b) => a.obj.position.distanceTo(pos) - b.obj.position.distanceTo(pos))[0];
+      const dir = target ? flat(target.obj.position.clone().sub(pos)).normalize() : facing(h.obj).normalize();
+      faceTo(h.obj, dir);
+      for (const e of enemiesOf(h)) {
+        if (e.kind !== "tower" && e.kind !== "core" && e.obj.position.distanceTo(pos) <= 3.2) {
+          const push = flat(e.obj.position.clone().sub(pos));
+          if (push.lengthSq() > 1e-4) e.obj.position.addScaledVector(push.normalize(), 2.2);
+        }
+      }
+      if (target) {
+        const dist = target.obj.position.distanceTo(pos);
+        const dmg = (180 + 22 * h.level) * (1 + Math.min(1, dist / 14));
+        damage(target, dmg, { from: h, big: dist > 8 });
+        ring(target.obj.position, 2.0, "#ff6b3d", 0.5);
+      } else {
+        ring(pos.clone().addScaledVector(dir, 4), 1.8, "#ff6b3d", 0.5);
+      }
+    } else if (sp.id === "flicker") {
+      const dir = facing(h.obj).normalize();
+      ring(pos, 1.5, "#c58bff", 0.45);
+      pos.addScaledVector(dir, 6.5);
+      keepInside(pos);
+      ring(pos, 1.6, "#c58bff", 0.5);
+    } else if (sp.id === "arrival") {
+      const allies = [...units].filter((u) => u.alive && u.team === h.team && (u.kind === "tower" || u.kind === "minion"));
+      const lane = laneById(h.lane);
+      const f = fwdOf(h.team);
+      const dest = allies.sort((a, b) => (progressOf(lane, b.obj.position).s - progressOf(lane, a.obj.position).s) * f)[0];
+      if (!dest) return false;
+      ring(pos, 1.8, "#4de8ff", 0.5);
+      pos.copy(dest.obj.position).add(new THREE.Vector3(0, 0, -f * 2));
+      keepInside(pos);
+      h.haste = Math.max(h.haste, 1.8);
+      ring(pos, 2.2, "#4de8ff", 0.6);
+    } else if (sp.id === "vengeance") {
+      h.vengeance = 4;
+      ring(pos, 2.1, "#ff4d6a", 0.6);
+    } else used = false;
+    if (used) {
+      h.spellCd = sp.cd;
+      if (h === player) sound.cue("click");
+    }
+    return used;
+  }
   // Camina hacia el objetivo y le ataca cuando llega a su alcance.
   function engage(h, target, delta) {
     const to = flat(target.obj.position.clone().sub(h.obj.position));
@@ -3637,6 +3775,19 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       ai.lastPos.copy(pos);
       ai.stuckTime = 0;
     }
+    if (h.spellCd <= 0 && !ai.retreat && ai.target?.alive && Math.random() < 0.06) {
+      const d = ai.target.obj.position.distanceTo(pos);
+      if ((h.spell === "execute" && isHero(ai.target) && ai.target.hp < ai.target.maxHp * 0.4 && d < 5.5) ||
+          (h.spell === "retribution" && ai.target.kind === "monster" && d < 6.5) ||
+          (h.spell === "aegis" && h.hp < h.maxHp * 0.55) ||
+          (h.spell === "revitalize" && h.hp < h.maxHp * 0.65) ||
+          (h.spell === "inspire" && isHero(ai.target) && d < h.def.range + 1) ||
+          (h.spell === "petrify" && isHero(ai.target) && d < 4) ||
+          (h.spell === "flameshot" && isHero(ai.target) && d < 14) ||
+          (h.spell === "vengeance" && isHero(ai.target) && d < 5)) {
+        castBattleSpell(h);
+      }
+    }
     // Detector de vaivén: caminó casi 4 s seguidos pero acabó en el mismo sitio (va y vuelve entre dos decisiones)
     if (!ai.oscFrom) ai.oscFrom = pos.clone();
     ai.oscT = (ai.oscT || 0) + delta;
@@ -3698,6 +3849,13 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     h.anim.update(delta);
     updateBuffs(h, delta);
     for (const k in h.cd) h.cd[k] = Math.max(0, h.cd[k] - delta);
+    h.spellCd = Math.max(0, h.spellCd - delta);
+    h.inspire = Math.max(0, h.inspire - delta);
+    h.purifyImmune = Math.max(0, h.purifyImmune - delta);
+    h.sprintImmune = Math.max(0, h.sprintImmune - delta);
+    h.vengeance = Math.max(0, h.vengeance - delta);
+    if (h.purifyImmune > 0) { h.stun = 0; h.slow = 0; }
+    if (h.sprintImmune > 0) h.slow = 0;
     h.haste = Math.max(0, h.haste - delta);
     if (h.shieldTime > 0) {
       h.shieldTime -= delta;
@@ -4604,6 +4762,8 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         rs: Number(Math.max(0, h.respawn).toFixed(1)),
         sl: h.skillLvls,
         sp: h.skillPts,
+        sc: Number(Math.max(0, h.spellCd).toFixed(1)),
+        spId: h.spell,
         cd: [Number(h.cd.s1.toFixed(1)), Number(h.cd.s2.toFixed(1)), Number(h.cd.s3.toFixed(1))],
         rc: h.recall ? Number(h.recall.left.toFixed(1)) : 0,
         mv: h.netMoving ? 1 : 0,
@@ -4656,6 +4816,8 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       h.respawn = sh.rs;
       h.skillLvls = sh.sl;
       h.skillPts = sh.sp;
+      if (sh.sc != null) h.spellCd = sh.sc;
+      if (sh.spId) h.spell = sh.spId;
       h.cd.s1 = sh.cd[0];
       h.cd.s2 = sh.cd[1];
       h.cd.s3 = sh.cd[2];
@@ -4827,6 +4989,17 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       for (const m of monsters) updateMonster(m, delta);
       updateSummons(delta);
       updateMapEvents(delta);
+      for (let i = revitalizeZones.length - 1; i >= 0; i--) {
+        const z = revitalizeZones[i];
+        z.left -= delta;
+        z.tick -= delta;
+        if (z.tick <= 0) {
+          z.tick = 0.5;
+          ring(z.pos, 4.0, "#7dff8a", 0.5);
+          for (const h of heroes) if (h.alive && h.team === z.team && h.obj.position.distanceTo(z.pos) <= 4.3) h.hp = Math.min(h.maxHp, h.hp + z.rate * 0.5);
+        }
+        if (z.left <= 0) revitalizeZones.splice(i, 1);
+      }
 
       /* héroes */
       for (const h of heroes) updateHero(h, delta);
@@ -4953,6 +5126,10 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       }
       const max = { attack: intervalOf(player), skill1: cdOf(player, player.def.skills[0], 0), skill2: cdOf(player, player.def.skills[1], 1), skill3: cdOf(player, player.def.skills[2], 2) };
       const left = { attack: player.cd.attack, skill1: player.cd.s1, skill2: player.cd.s2, skill3: player.cd.s3 };
+      const spObj = spellById(player.spell);
+      const spFrac = player.spellCd > 0 ? Math.min(1, player.spellCd / spObj.cd) : 0;
+      spellBtn.style.setProperty("--cd", spFrac);
+      spellBtn.lastElementChild.textContent = player.spellCd > 0 ? Math.ceil(player.spellCd) : "";
       for (const s of SKILLS) {
         const l = left[s.action];
         const frac = l > 0 ? Math.min(1, l / max[s.action]) : 0;

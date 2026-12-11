@@ -3,9 +3,11 @@
 // Al terminar llama a onDone(lineup) con { blue: [...], red: [...] }, cada puesto
 // { heroId, role, label, isPlayer }.
 import { HEROES, ROLES, heroForRole } from "./heroes.js";
+import { BATTLE_SPELLS, defaultSpellFor } from "./spells.js";
 import { assetUrl } from "../core/paths.js";
 import { MODES } from "./map.js";
 import { connectMatch, defaultServerUrl } from "./net.js";
+import { loadItem, saveItem } from "./store.js";
 
 const TURN = 15;
 const CSS = `
@@ -87,6 +89,21 @@ html.lobby-on #touch{display:none !important}
 #ui .lobby .vs .hero .cap small{display:block;font:800 clamp(9px,1.4vw,12px) system-ui,sans-serif;opacity:.9}
 #ui .lobby .vs .hero .rl{position:absolute;top:6px;left:50%;transform:translateX(-50%);padding:1px 8px;border-radius:8px;font:900 clamp(8px,1.3vw,11px) system-ui,sans-serif;color:#111;white-space:nowrap}
 #ui .lobby .vs .hero.me{outline:3px solid #ffe08a;outline-offset:3px}
+#ui .lobby .spell-modal{position:absolute;inset:0;z-index:12;display:none;align-items:center;justify-content:center;background:#071024e6;padding:12px}
+#ui .lobby .spell-modal.on{display:flex}
+#ui .lobby .spell-card-box{width:min(780px,96vw);max-height:92vh;overflow-y:auto;background:#0f1f44;border:2.5px solid #ffc83d;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 12px 34px #000c}
+#ui .lobby .spell-head{display:flex;align-items:center;gap:10px;text-align:left}
+#ui .lobby .spell-head h3{margin:0;font:900 16px system-ui,sans-serif;color:#ffe08a}
+#ui .lobby .spell-head small{color:#b7d4f8;font:700 12px system-ui,sans-serif}
+#ui .lobby .spell-head .clock{margin-left:auto;width:38px;height:38px;font-size:16px}
+#ui .lobby .spell-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+#ui .lobby .sp-item{display:flex;flex-direction:column;gap:3px;padding:7px 8px;border-radius:10px;border:2px solid #ffffff28;background:#162d5d;color:#fff;text-align:left;cursor:pointer;font-family:system-ui,sans-serif}
+#ui .lobby .sp-item.on{border-color:#ffc83d;background:#24488f;box-shadow:0 0 12px #ffc83d66}
+#ui .lobby .sp-item.locked{opacity:.42;cursor:not-allowed}
+#ui .lobby .sp-item b{font-size:12px;display:flex;justify-content:space-between;gap:4px}
+#ui .lobby .sp-item b span{color:#ffe08a;font-size:10px}
+#ui .lobby .sp-item small{font-size:10px;color:#cfe3ff;line-height:1.25}
+@media (max-height:540px){#ui .lobby .spell-card-box{padding:8px 10px}#ui .lobby .spell-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:4px}#ui .lobby .sp-item{padding:5px 6px}}
 #ui .lobby .vs .top-row .hero{--from:-60px}
 #ui .lobby .vs .bot-row .hero{--from:60px}
 @keyframes vsIn{from{opacity:0;transform:translateY(var(--from)) scale(.85)}to{opacity:1;transform:none}}
@@ -206,6 +223,7 @@ export function createLobby({ ui, sound, onDone, preview, openSettings }) {
         <div class="center"><div class="info" data-el="info"></div><div class="tabs" data-el="tabs"></div><div class="cards" data-el="cards"></div><button class="big lock" data-el="lock">Confirmar</button></div>
         <div class="team red"><h3>EQUIPO ROJO</h3><div data-el="red"></div></div>
       </div>
+      <div class="spell-modal" data-el="spellmodal"></div>
     </div>
     <div class="pane vs" data-el="vs"></div>`;
   ui.append(root);
@@ -222,7 +240,7 @@ export function createLobby({ ui, sound, onDone, preview, openSettings }) {
   let online = true;
   let net = null;
   el("server").value = defaultServerUrl();
-  el("tiktok").value = localStorage.getItem("moba.tiktok") || "";
+  el("tiktok").value = loadItem("moba.tiktok") || "";
   function drawModes() {
     for (const b of root.querySelectorAll("[data-mode]")) b.classList.toggle("sel", b.dataset.mode === mode);
     for (const b of root.querySelectorAll("[data-net]")) b.classList.toggle("on", (b.dataset.net === "online") === online);
@@ -288,7 +306,7 @@ export function createLobby({ ui, sound, onDone, preview, openSettings }) {
     }, 250);
 
     if (!online) {
-      localStorage.setItem("moba.tiktok", el("tiktok").value.trim());
+      saveItem("moba.tiktok", el("tiktok").value.trim());
       const wait = 2500 + Math.random() * 2500;
       later(() => {
         clearInterval(tick);
@@ -341,8 +359,11 @@ export function createLobby({ ui, sound, onDone, preview, openSettings }) {
           drawSlots();
           drawCards();
           if (data.done) {
-            el("turn").textContent = "¡Que comience la batalla!";
-            later(showVersus, 900);
+            el("turn").textContent = "¡Elige tu hechizo de batalla!";
+            startSpellPhase(() => {
+              el("turn").textContent = "¡Que comience la batalla!";
+              showVersus();
+            }, 10);
             return;
           }
           el("clock").textContent = data.turnLeft;
@@ -356,7 +377,7 @@ export function createLobby({ ui, sound, onDone, preview, openSettings }) {
         });
         conn.room.onMessage("startMatch", (lineup) => {
           const tiktokUser = el("tiktok").value.trim();
-          localStorage.setItem("moba.tiktok", tiktokUser);
+          saveItem("moba.tiktok", tiktokUser);
           hide();
           onDone({
             mode: lineup.mode,
@@ -414,6 +435,8 @@ export function createLobby({ ui, sound, onDone, preview, openSettings }) {
       take = 2;
     }
     turnIndex = -1;
+    spellDone = false;
+    el("spellmodal")?.classList.remove("on");
     selected = heroForRole(player.role).id;
     tab = "all";
     // Héroes en 3D bajo la lista de cada equipo: aparecen al elegirlos
@@ -459,11 +482,10 @@ export function createLobby({ ui, sound, onDone, preview, openSettings }) {
     const slot = order[turnIndex];
     if (!slot) {
       clearInterval(tick);
-      el("turn").textContent = "¡Que comience la batalla!";
-      el("clock").textContent = "✓";
+      el("turn").textContent = "¡Elige tu hechizo de batalla!";
+      el("clock").textContent = "10";
       el("lock").disabled = true;
-      // Pantalla VS: el equipo azul arriba y el rojo abajo, y después la partida
-      later(() => {
+      startSpellPhase(() => {
         preview?.stop();
         showVersus();
         later(() => {
@@ -476,7 +498,7 @@ export function createLobby({ ui, sound, onDone, preview, openSettings }) {
             red: teams.red.map(pub),
           });
         }, 4600);
-      }, 1400);
+      }, 10);
       return;
     }
     turnLeft = TURN;
@@ -496,7 +518,65 @@ export function createLobby({ ui, sound, onDone, preview, openSettings }) {
     }
     drawCards();
   }
-  const pub = (s) => ({ heroId: s.heroId, role: s.role, label: s.label, isPlayer: s.isPlayer });
+  const pub = (s) => ({ heroId: s.heroId, role: s.role, label: s.label, isPlayer: s.isPlayer, spell: s.spell || defaultSpellFor(s.role) });
+  let spellDone = false;
+  function startSpellPhase(onComplete, seconds = 10) {
+    if (spellDone) return;
+    spellDone = true;
+    const myHero = HEROES.find((x) => x.id === player?.heroId);
+    const isJungle = (myHero?.role || player?.role) === "assassin";
+    if (!player.spell) player.spell = defaultSpellFor(myHero?.role || player?.role);
+    if (player.spell === "retribution" && !isJungle) player.spell = "execute";
+    if (net) net.setSpell?.(player.spell);
+    const modal = el("spellmodal");
+    let left = seconds;
+    const render = () => {
+      modal.innerHTML = `<div class="spell-card-box">
+        <div class="spell-head">
+          <div><h3>⚔️ Hechizo de Batalla</h3><small>Elige 1 hechizo antes de empezar${isJungle ? " · Rol Jungla: Retribución disponible" : ""}</small></div>
+          <div class="clock" data-sp-clock>${left}</div>
+        </div>
+        <div class="spell-grid">${BATTLE_SPELLS.map((sp) => {
+          const locked = sp.jungleOnly && !isJungle;
+          const active = player.spell === sp.id;
+          return `<button type="button" class="sp-item${active ? " on" : ""}${locked ? " locked" : ""}" data-sp="${sp.id}" ${locked ? "disabled" : ""}>
+            <b><span>${sp.icon} ${sp.name} (${sp.en})</span><span>${sp.cd}s</span></b>
+            <small>${sp.desc}</small>
+          </button>`;
+        }).join("")}</div>
+        ${!net ? `<button type="button" class="big" data-sp-go style="padding:8px 26px;font-size:15px;align-self:center">Listo ✓</button>` : ""}
+      </div>`;
+    };
+    render();
+    modal.classList.add("on");
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      clearInterval(spTick);
+      modal.classList.remove("on");
+      onComplete();
+    };
+    modal.onclick = (e) => {
+      const btn = e.target.closest("[data-sp]");
+      if (btn && !btn.disabled) {
+        player.spell = btn.dataset.sp;
+        if (net) net.setSpell?.(player.spell);
+        sound.cue("click");
+        render();
+      } else if (e.target.closest("[data-sp-go]")) {
+        sound.cue("click");
+        finish();
+      }
+    };
+    const spTick = setInterval(() => {
+      left--;
+      const clk = modal.querySelector("[data-sp-clock]");
+      if (clk) clk.textContent = Math.max(0, left);
+      if (left <= 0) finish();
+    }, 1000);
+    timers.push(() => clearInterval(spTick));
+  }
   const keyOf = (s) => `${s.team}${teams[s.team].indexOf(s)}`;
   // Dónde se pone cada héroe en 3D, en píxeles del panel: en una fila bajo la selección, el equipo
   // azul a la izquierda y el rojo a la derecha, alternando atrás y delante para que quepan.

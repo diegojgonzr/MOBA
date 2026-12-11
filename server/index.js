@@ -55,6 +55,11 @@ class MobaRoom extends Room {
       this.lockIn(slot, id);
     });
 
+    this.onMessage("setSpell", (client, data) => {
+      const slot = [...this.teams.blue, ...this.teams.red].find((s) => s.sessionId === client.sessionId);
+      if (slot && typeof data?.spell === "string") slot.spell = data.spell;
+    });
+
     this.onMessage("input", (client, data) => {
       if (this.phase !== "playing" || !this.hostId) return;
       if (client.sessionId === this.hostId) return;
@@ -292,7 +297,7 @@ class MobaRoom extends Room {
           blue: this.teams.blue,
           red: this.teams.red,
         });
-      }, 2800);
+      }, 12800);
       return;
     }
 
