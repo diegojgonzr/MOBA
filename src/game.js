@@ -2936,7 +2936,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
             best = e;
           }
         }
-        const jungle = best && isHero(best) ? null : jungleTarget(h);
+        const jungle = best && isHero(best) || (ai.skipJungleUntil || 0) > 0 ? null : jungleTarget(h);
         ai.target = best && (isHero(best) || !jungle) ? best : jungle || best;
         if (!ai.target) {
           const helpLane = laneNeedingHelp(h);
@@ -2966,89 +2966,103 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         if (h.act) return false;
       }
     }
+    ai.skipJungleUntil = Math.max(0, (ai.skipJungleUntil || 0) - delta);
     const threat = towerThreat(h.team, pos);
     const lane = laneById(ai.roamLane || h.lane);
     const f = fwdOf(h.team);
     const sNow = progressOf(lane, pos).s;
+    let moved = false;
     if (ai.retreat || threat) {
       ai.holding = false;
       ai.roamLane = null;
       // A la base por su carril (atajar por la jungla lo dejaría atrapado entre árboles).
       if (ai.retreat && pos.distanceTo(home) < 12) {
         const goal = flat(home.clone().sub(pos));
-        if (goal.length() < 0.5) return false;
-        const dir = steer(pos, goal);
-        pos.addScaledVector(dir, speedOf(h) * delta);
-        faceTo(h.obj, dir, delta);
-        return true;
+        if (goal.length() >= 0.5) {
+          const dir = steer(pos, goal);
+          pos.addScaledVector(dir, speedOf(h) * delta);
+          faceTo(h.obj, dir, delta);
+          moved = true;
+        }
+      } else {
+        moved = walkLane(h, sNow - f * (ai.retreat ? 8 : 5), delta).moved;
       }
-      return walkLane(h, sNow - f * (ai.retreat ? 8 : 5), delta).moved;
+    } else if ((h.team === "blue" && pos.z > CORE_Z - 1.5) || (h.team === "red" && pos.z < -CORE_Z + 1.5)) {
+      moved = walkLane(h, lane.length * 0.5, delta).moved;
+    } else if (ai.target?.alive) {
+      ai.holding = false;
+      moved = engage(h, ai.target, delta);
+    } else {
+      // Avanzar hacia el frente del carril (oleada enemiga, torre aliada amenazada o borde seguro de torre enemiga).
+      const enemyInLane = [...units]
+        .filter((u) => u.alive && u.team !== h.team && (u.kind === "hero" || u.kind === "minion") && progressOf(lane, u.obj.position).off < 8 && !towerThreat(h.team, u.obj.position))
+        .map((u) => ({ u, s: progressOf(lane, u.obj.position).s }))
+        .sort((a, b) => (f > 0 ? a.s - b.s : b.s - a.s));
+      const enemyTowers = [...units]
+        .filter((u) => u.kind === "tower" && u.alive && u.team !== h.team && u.lane === lane.id)
+        .map((u) => ({ u, s: progressOf(lane, u.obj.position).s }))
+        .sort((a, b) => (f > 0 ? a.s - b.s : b.s - a.s));
+      const allyTowers = [...units]
+        .filter((u) => u.kind === "tower" && u.alive && u.team === h.team && u.lane === lane.id)
+        .map((u) => ({ u, s: progressOf(lane, u.obj.position).s }))
+        .sort((a, b) => (f > 0 ? b.s - a.s : a.s - b.s));
+      let gs = f > 0 ? lane.length - 8 : 8;
+      let blockedByTower = false;
+      if (enemyTowers.length) {
+        const nextT = enemyTowers[0];
+        const hasCover = minions.some((m) => m.alive && m.team === h.team && m.obj.position.distanceTo(nextT.u.obj.position) < nextT.u.range);
+        if (!hasCover) {
+          gs = nextT.s - f * (nextT.u.range + 4.0);
+          blockedByTower = !enemyInLane.length;
+        }
+      }
+      if (blockedByTower && !ai.roamLane) {
+        const help = laneNeedingHelp(h, true);
+        if (help) {
+          ai.roamLane = help;
+          ai.roamUntil = 12;
+          ai.holding = false;
+          moved = walkLane(h, laneById(help).length * 0.5, delta).moved;
+        }
+      }
+      if (!moved) {
+        if (enemyInLane.length) {
+          ai.holding = false;
+          const eS = enemyInLane[0].s;
+          if (f > 0 ? eS < gs : eS > gs) gs = eS;
+        } else if (allyTowers.length && (f > 0 ? sNow < allyTowers[0].s : sNow > allyTowers[0].s)) {
+          // Si aún está detrás de su torre aliada más adelantada, bajar como mínimo hasta delante de esa torre.
+          const minFront = allyTowers[0].s + f * 3.5;
+          if (f > 0 ? gs < minFront : gs > minFront) gs = minFront;
+        }
+        const spot = laneSpot(lane, gs, h.laneOff);
+        const dist = flat(spot.clone().sub(pos)).length();
+        if (ai.holding && dist < 3.5) moved = false;
+        else {
+          ai.holding = dist < 1.5;
+          if (!ai.holding) moved = walkLane(h, gs, delta).moved;
+        }
+      }
     }
-    if ((h.team === "blue" && pos.z > CORE_Z - 1.5) || (h.team === "red" && pos.z < -CORE_Z + 1.5)) {
-      return walkLane(h, lane.length * 0.5, delta).moved;
-    }
-    // Detector anti-atasco (árboles/jungla): si intenta caminar y no avanza en 0.9s, vuelve al carril base.
+    // Detector anti-atasco: solo cuenta cuando intentó caminar pero no avanzó (nunca mientras ataca o espera).
     if (!ai.lastPos) ai.lastPos = pos.clone();
-    ai.stuckTime = (ai.stuckTime || 0) + delta;
-    if (ai.stuckTime >= 0.9) {
-      if (!ai.holding && pos.distanceTo(ai.lastPos) < 0.25) {
-        ai.target = null;
-        ai.roamLane = null;
-        return walkLane(h, laneById(h.lane).length * 0.5, delta).moved;
+    if (moved) {
+      ai.stuckTime = (ai.stuckTime || 0) + delta;
+      if (ai.stuckTime >= 0.85) {
+        if (pos.distanceTo(ai.lastPos) < 0.25) {
+          ai.target = null;
+          ai.roamLane = null;
+          ai.skipJungleUntil = 8;
+          walkLane(h, laneById(h.lane).length * 0.5, delta);
+        }
+        ai.lastPos.copy(pos);
+        ai.stuckTime = 0;
       }
+    } else {
       ai.lastPos.copy(pos);
       ai.stuckTime = 0;
     }
-    if (ai.target?.alive) {
-      ai.holding = false;
-      return engage(h, ai.target, delta);
-    }
-    // Avanzar hacia el frente del carril (oleada enemiga, torre aliada amenazada o borde seguro de torre enemiga).
-    const enemyInLane = [...units]
-      .filter((u) => u.alive && u.team !== h.team && (u.kind === "hero" || u.kind === "minion") && progressOf(lane, u.obj.position).off < 8 && !towerThreat(h.team, u.obj.position))
-      .map((u) => ({ u, s: progressOf(lane, u.obj.position).s }))
-      .sort((a, b) => (f > 0 ? a.s - b.s : b.s - a.s));
-    const enemyTowers = [...units]
-      .filter((u) => u.kind === "tower" && u.alive && u.team !== h.team && u.lane === lane.id)
-      .map((u) => ({ u, s: progressOf(lane, u.obj.position).s }))
-      .sort((a, b) => (f > 0 ? a.s - b.s : b.s - a.s));
-    const allyTowers = [...units]
-      .filter((u) => u.kind === "tower" && u.alive && u.team === h.team && u.lane === lane.id)
-      .map((u) => ({ u, s: progressOf(lane, u.obj.position).s }))
-      .sort((a, b) => (f > 0 ? b.s - a.s : a.s - b.s));
-    let gs = f > 0 ? lane.length - 8 : 8;
-    let blockedByTower = false;
-    if (enemyTowers.length) {
-      const nextT = enemyTowers[0];
-      const hasCover = minions.some((m) => m.alive && m.team === h.team && m.obj.position.distanceTo(nextT.u.obj.position) < nextT.u.range);
-      if (!hasCover) {
-        gs = nextT.s - f * (nextT.u.range + 4.0);
-        blockedByTower = !enemyInLane.length;
-      }
-    }
-    if (blockedByTower && !ai.roamLane) {
-      const help = laneNeedingHelp(h, true);
-      if (help) {
-        ai.roamLane = help;
-        ai.roamUntil = 12;
-        ai.holding = false;
-        return walkLane(h, laneById(help).length * 0.5, delta).moved;
-      }
-    }
-    if (enemyInLane.length) {
-      const eS = enemyInLane[0].s;
-      if (f > 0 ? eS < gs : eS > gs) gs = eS;
-    } else if (allyTowers.length && (f > 0 ? sNow < allyTowers[0].s : sNow > allyTowers[0].s)) {
-      // Si aún está detrás de su torre aliada más adelantada, bajar como mínimo hasta delante de esa torre.
-      const minFront = allyTowers[0].s + f * 3.5;
-      if (f > 0 ? gs < minFront : gs > minFront) gs = minFront;
-    }
-    const spot = laneSpot(lane, gs, h.laneOff);
-    const dist = flat(spot.clone().sub(pos)).length();
-    if (ai.holding && dist < 3.5) return false;
-    ai.holding = dist < 1.5;
-    if (ai.holding) return false;
-    return walkLane(h, gs, delta).moved;
+    return moved;
   }
 
   /* ---------- volver a la base ---------- */
