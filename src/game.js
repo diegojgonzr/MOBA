@@ -444,10 +444,11 @@ html[data-input=touch] #ui .spell-btn span{font-size:15px}
 #ui .tt-cfg header button{border:0;background:#ffffff22;color:#fff;border-radius:8px;padding:4px 10px;cursor:pointer;font:800 12px system-ui}
 #ui .tt-cfg header button[data-tt-reset]{margin-left:auto;background:#3a245e}
 #ui .tt-cfg .cfg-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:6px}
-#ui .tt-cfg .cfg-row{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;background:#13254b;border:1px solid #ffffff22;font-size:11px}
+#ui .tt-cfg .cfg-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;background:#13254b;border:1px solid #ffffff22;font-size:11px}
 #ui .tt-cfg .cfg-row .lbl{flex:1;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ui .tt-cfg .cfg-row select,#ui .tt-cfg .cfg-row input{background:#0b1630;color:#fff;border:1px solid #ffffff3a;border-radius:6px;padding:2px 5px;font:700 11px system-ui,sans-serif}
 #ui .tt-cfg .cfg-row input{width:52px;text-align:right}
+#ui .tt-cfg .cfg-row input[data-tt-gift]{width:92px;text-align:left}
 #ui .tt-cfg .cfg-row label{display:flex;align-items:center;gap:3px;font-size:10px;color:#b8d4f8}
 #ui .tt-cfg .cfg-row .fixed{font-size:10px;color:#8ea6c8;padding:2px 5px;background:#0b163088;border-radius:6px}
 #ui .tt-panel{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(198px + env(safe-area-inset-top));z-index:10;display:none;flex-direction:column;gap:6px;width:264px;max-height:58vh;overflow-y:auto;padding:10px;border-radius:14px;background:#0b1630ee;border:2px solid #25f4eeaa;box-shadow:0 8px 24px #000b;color:#fff;font:700 12px system-ui,sans-serif;pointer-events:auto}
@@ -652,29 +653,30 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   ttCfgBtn.className = "tt-cfg-btn hit";
   ttCfgBtn.textContent = "⚙️ Config";
   const TT_CFG_KEY = "moba.ttConfig.v1";
+  const TT_GIFTS = ["Rosa", "TikTok", "GG", "Corazón", "Dona", "Helado", "Perfume", "Gafas de sol", "Gorra", "Cisne", "Corona", "Cohete", "Castillo", "León", "Planeta", "Universo", "Dragón", "Fénix", "Meteoros", "Terremoto"];
   const TT_DEFAULTS = {
-    meteorRain: { label: "☄️ Meteoritos", team: "ally", dur: 120, val: 170, valLabel: "Daño" },
-    earthquake: { label: "🌋 Terremoto", team: "ally", dur: 60, val: 65, valLabel: "Daño" },
-    goldRush: { label: "🪙 Fiebre de Oro", team: "ally", dur: 45, val: 10, valLabel: "Oro/s" },
-    frenzy: { label: "⚡ Furia", team: "ally", dur: 45 },
-    iceAge: { label: "❄️ Edad de Hielo", team: "ally", dur: 30 },
-    lightningStorm: { label: "🌩️ Tormenta", team: "ally", dur: 35, val: 190, valLabel: "Daño" },
-    shieldWall: { label: "🛡️ Escudo Divino", team: "ally", dur: 25, val: 450, valLabel: "Escudo" },
-    noCooldown: { label: "⏳ Sin Cooldown", team: "ally", dur: 20 },
-    xpBoost: { label: "⭐ Lluvia de XP", team: "ally", val: 350, valLabel: "XP" },
-    titanMode: { label: "👑 Modo Titán", team: "ally", dur: 30, val: 350, valLabel: "Escudo" },
-    reviveAll: { label: "👼 Resurrección", team: "ally" },
-    vampire: { label: "🧛 Robo de Vida", team: "ally", dur: 30, val: 45, valLabel: "Drenaje" },
-    enemySlow: { label: "🐌 Pantano", team: "ally", dur: 25 },
-    megaGold: { label: "💰 Lluvia de Oro", team: "ally", val: 250, valLabel: "Oro" },
-    nuke: { label: "💣 Mega Bombardeo", team: "ally", val: 320, valLabel: "Daño" },
-    buff: { label: "🔥 Buffs", team: "ally", dur: 20 },
-    heal: { label: "💚 Curar equipo", team: "ally", val: 25, valLabel: "% Vida" },
-    like: { label: "❤️ 25 Likes", team: "ally", val: 15, valLabel: "Oro" },
-    turtle: { label: "🐢 Tortuga", team: "ally" },
-    boss: { label: "🐉 Señor del Río", team: "ally" },
-    minions: { label: "🛡️ Minions", fixedTeam: true, val: 3, valLabel: "Cant." },
-    chaosWave: { label: "⚔️ Mega Oleada", fixedTeam: true, val: 4, valLabel: "Por carril" },
+    meteorRain: { label: "☄️ Meteoritos", team: "ally", dur: 120, val: 170, valLabel: "Daño", gift: "Meteoros" },
+    earthquake: { label: "🌋 Terremoto", team: "ally", dur: 60, val: 65, valLabel: "Daño", gift: "Terremoto" },
+    goldRush: { label: "🪙 Fiebre de Oro", team: "ally", dur: 45, val: 10, valLabel: "Oro/s", gift: "Dona" },
+    frenzy: { label: "⚡ Furia", team: "ally", dur: 45, gift: "Gafas de sol" },
+    iceAge: { label: "❄️ Edad de Hielo", team: "ally", dur: 30, gift: "Helado" },
+    lightningStorm: { label: "🌩️ Tormenta", team: "ally", dur: 35, val: 190, valLabel: "Daño", gift: "Cohete" },
+    shieldWall: { label: "🛡️ Escudo Divino", team: "ally", dur: 25, val: 450, valLabel: "Escudo", gift: "Gorra" },
+    noCooldown: { label: "⏳ Sin Cooldown", team: "ally", dur: 20, gift: "Corona" },
+    xpBoost: { label: "⭐ Lluvia de XP", team: "ally", val: 350, valLabel: "XP", gift: "TikTok" },
+    titanMode: { label: "👑 Modo Titán", team: "ally", dur: 30, val: 350, valLabel: "Escudo", gift: "León" },
+    reviveAll: { label: "👼 Resurrección", team: "ally", gift: "Fénix" },
+    vampire: { label: "🧛 Robo de Vida", team: "ally", dur: 30, val: 45, valLabel: "Drenaje", gift: "Perfume" },
+    enemySlow: { label: "🐌 Pantano", team: "ally", dur: 25, gift: "Cisne" },
+    megaGold: { label: "💰 Lluvia de Oro", team: "ally", val: 250, valLabel: "Oro", gift: "Castillo" },
+    nuke: { label: "💣 Mega Bombardeo", team: "ally", val: 320, valLabel: "Daño", gift: "Universo" },
+    buff: { label: "🔥 Buffs", team: "ally", dur: 20, gift: "Rosa" },
+    heal: { label: "💚 Curar equipo", team: "ally", val: 25, valLabel: "% Vida", gift: "Corazón" },
+    like: { label: "❤️ 25 Likes", team: "ally", val: 15, valLabel: "Oro", gift: "GG" },
+    turtle: { label: "🐢 Tortuga", team: "ally", gift: "Planeta" },
+    boss: { label: "🐉 Señor del Río", team: "ally", gift: "Dragón" },
+    minions: { label: "🛡️ Minions", fixedTeam: true, val: 3, valLabel: "Cant.", gift: "" },
+    chaosWave: { label: "⚔️ Mega Oleada", fixedTeam: true, val: 4, valLabel: "Por carril", gift: "" },
   };
   let ttConfig = (() => {
     const out = {};
@@ -683,12 +685,18 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     for (const [k, d] of Object.entries(TT_DEFAULTS)) out[k] = { ...d, ...(saved[k] || {}) };
     return out;
   })();
+  const syncTtGifts = () => {
+    const map = {};
+    for (const [k, v] of Object.entries(ttConfig)) if (v.gift && v.gift.trim()) map[k] = v.gift.trim();
+    try { tiktokNet?.room?.send("setTikTokGifts", map); } catch {}
+  };
   const saveTtConfig = () => {
     const slim = {};
     for (const [k, v] of Object.entries(ttConfig)) {
-      slim[k] = { ...(v.team ? { team: v.team } : {}), ...(v.dur != null ? { dur: v.dur } : {}), ...(v.val != null ? { val: v.val } : {}) };
+      slim[k] = { ...(v.team ? { team: v.team } : {}), ...(v.dur != null ? { dur: v.dur } : {}), ...(v.val != null ? { val: v.val } : {}), ...(v.gift != null ? { gift: v.gift } : {}) };
     }
     saveItem(TT_CFG_KEY, JSON.stringify(slim));
+    syncTtGifts();
   };
   const ttCfgPanel = document.createElement("div");
   ttCfgPanel.className = "tt-cfg hit";
@@ -705,9 +713,10 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
           </select>`;
       const durCtl = d.dur != null ? `<label>Seg<input type="number" min="5" max="300" step="5" data-tt-dur="${k}" value="${c.dur}"></label>` : "";
       const valCtl = d.val != null ? `<label>${d.valLabel}<input type="number" min="1" max="5000" step="5" data-tt-val="${k}" value="${c.val}"></label>` : "";
-      return `<div class="cfg-row"><span class="lbl">${d.label}</span>${teamCtl}${durCtl}${valCtl}</div>`;
+      const giftCtl = `<label>🎁<input type="text" list="tt-gifts-list" data-tt-gift="${k}" value="${c.gift || ""}" placeholder="Regalo"></label>`;
+      return `<div class="cfg-row"><span class="lbl">${d.label}</span>${teamCtl}${giftCtl}${durCtl}${valCtl}</div>`;
     }).join("");
-    ttCfgPanel.innerHTML = `<header><span>⚙️ Configurar eventos TikTok</span><button type="button" data-tt-reset>↺ Restablecer</button><button type="button" data-tt-cfg-close>✕</button></header><div class="cfg-list">${rows}</div>`;
+    ttCfgPanel.innerHTML = `<header><span>⚙️ Configurar eventos TikTok</span><button type="button" data-tt-reset>↺ Restablecer</button><button type="button" data-tt-cfg-close>✕</button></header><datalist id="tt-gifts-list">${TT_GIFTS.map((g) => `<option value="${g}">`).join("")}</datalist><div class="cfg-list">${rows}</div>`;
   }
   ttCfgBtn.addEventListener("pointerdown", (e) => {
     e.preventDefault();
@@ -732,6 +741,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     if (el.dataset.ttTeam) ttConfig[el.dataset.ttTeam].team = el.value;
     else if (el.dataset.ttDur) ttConfig[el.dataset.ttDur].dur = Math.max(5, Math.min(300, Number(el.value) || TT_DEFAULTS[el.dataset.ttDur].dur));
     else if (el.dataset.ttVal) ttConfig[el.dataset.ttVal].val = Math.max(1, Math.min(5000, Number(el.value) || TT_DEFAULTS[el.dataset.ttVal].val));
+    else if (el.dataset.ttGift) ttConfig[el.dataset.ttGift].gift = el.value.trim();
     saveTtConfig();
   });
   const ttOverlay = document.createElement("div");
@@ -856,6 +866,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     }
   });
   function bindTikTokRoom(conn) {
+    syncTtGifts();
     conn.room.onMessage("tiktokStatus", (st) => {
       tiktokEl.classList.toggle("live", st.status === "connected");
       if (st.status === "connected") {

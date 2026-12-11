@@ -36,6 +36,7 @@ class MobaRoom extends Room {
     this.tiktok = null;
     this.tiktokUser = "";
     this.tiktokLikes = 0;
+    this.tiktokGifts = {};
 
     this.setMetadata({ mode: this.mode, phase: this.phase });
 
@@ -82,10 +83,15 @@ class MobaRoom extends Room {
     });
 
     this.onMessage("tiktokConnect", (client, data) => {
-      if (client.sessionId !== this.hostId) return;
+      if (this.hostId && client.sessionId !== this.hostId) return;
       const username = String(data?.username || "").trim().replace(/^@+/, "");
       if (!username) return;
       this.connectTikTok(username);
+    });
+
+    this.onMessage("setTikTokGifts", (client, map) => {
+      if (this.hostId && client.sessionId !== this.hostId) return;
+      if (map && typeof map === "object") this.tiktokGifts = map;
     });
 
     this.onMessage("tiktokDisconnect", (client) => {
@@ -139,6 +145,14 @@ class MobaRoom extends Room {
       const gift = data?.giftName || "Regalo";
       const gLow = gift.toLowerCase();
       const diamonds = Number(data?.diamondCount || 1) * Number(data?.repeatCount || 1);
+      // Revisar primero la asignación personalizada de regalo → evento
+      for (const [evKey, pattern] of Object.entries(this.tiktokGifts || {})) {
+        const names = String(pattern || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+        if (names.some((n) => gLow.includes(n))) {
+          this.broadcast("tiktokEvent", { type: evKey, user, gift, diamonds });
+          return;
+        }
+      }
       if (gLow.includes("meteor") || (diamonds >= 15 && diamonds < 25)) {
         this.broadcast("tiktokEvent", { type: "meteorRain", user, gift, diamonds, dur: 120 });
       } else if (gLow.includes("terremoto") || gLow.includes("earth") || (diamonds >= 8 && diamonds < 15)) {
