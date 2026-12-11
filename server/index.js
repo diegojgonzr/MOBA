@@ -95,7 +95,7 @@ class MobaRoom extends Room {
     });
 
     this.onMessage("tiktokDisconnect", (client) => {
-      if (client.sessionId !== this.hostId) return;
+      if (this.hostId && client.sessionId !== this.hostId) return;
       this.disconnectTikTok();
     });
 

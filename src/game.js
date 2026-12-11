@@ -429,7 +429,18 @@ html[data-input=touch] #ui .spell-btn span{font-size:15px}
 #ui .tt-overlay header .st{margin-left:auto;font:800 10px system-ui,sans-serif;color:#a9c4e8;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ui .tt-overlay header .st.live{color:#7dff8a}
 #ui .tt-overlay header button{border:0;background:#ffffff22;color:#fff;border-radius:6px;padding:1px 6px;cursor:pointer;font:900 11px system-ui}
-#ui .tt-overlay.min .ov-body{display:none}
+#ui .tt-overlay header button[data-ov-disc]{display:none;background:#c42d3e;font-size:10px;padding:1px 5px}
+#ui .tt-overlay.is-live header button[data-ov-disc]{display:inline-block}
+#ui .tt-conn{z-index:11;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,90vw);display:none;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:#0b1630f5;border:2px solid #25f4eeaa;box-shadow:0 12px 34px #000c;color:#fff;font:700 12px system-ui,sans-serif;pointer-events:auto}
+#ui .tt-conn.open{display:flex}
+#ui .tt-conn header{display:flex;justify-content:space-between;align-items:center;font:900 13px system-ui,sans-serif;color:#25f4ee}
+#ui .tt-conn header button{border:0;background:#ffffff22;color:#fff;border-radius:7px;padding:2px 8px;cursor:pointer;font:900 12px system-ui}
+#ui .tt-conn input{width:100%;box-sizing:border-box;padding:7px 9px;border-radius:8px;border:1.5px solid #ffffff3a;background:#13254b;color:#fff;font:700 12px system-ui,sans-serif}
+#ui .tt-conn .acts{display:flex;gap:6px}
+#ui .tt-conn .acts button{flex:1;padding:7px 10px;border-radius:9px;border:0;font:800 12px system-ui,sans-serif;cursor:pointer;color:#fff}
+#ui .tt-conn .acts .go{background:#1d6fc4}
+#ui .tt-conn .acts .disc{background:#c42d3e}
+#ui .tt-conn .acts .disc:disabled{opacity:.4;cursor:default}
 #ui .tt-overlay .ov-body{display:flex;flex-direction:column;gap:4px}
 #ui .tt-overlay .active-list{display:flex;flex-direction:column;gap:3px}
 #ui .tt-overlay .ov-act{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3px 6px;border-radius:7px;background:#162b56cc;border-left:3px solid ${GOLD};font-size:10px}
@@ -745,10 +756,32 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   });
   const ttOverlay = document.createElement("div");
   ttOverlay.className = "tt-overlay";
-  ttOverlay.innerHTML = `<header><span>📺 TikTok</span><span class="st">Sin conectar</span><button type="button" data-ov-min>—</button></header><div class="ov-body"><div class="active-list"><div class="empty">Sin eventos activos</div></div><div class="feed"></div></div>`;
+  ttOverlay.innerHTML = `<header><span>📺 TikTok</span><span class="st">Sin conectar</span><button type="button" data-ov-disc title="Desconectar TikTok">✕</button><button type="button" data-ov-min>—</button></header><div class="ov-body"><div class="active-list"><div class="empty">Sin eventos activos</div></div><div class="feed"></div></div>`;
   const ttOvStatus = ttOverlay.querySelector(".st");
   const ttOvActive = ttOverlay.querySelector(".active-list");
   const ttOvFeed = ttOverlay.querySelector(".feed");
+  function disconnectTikTokChannel() {
+    saveItem("moba.tiktok", "");
+    if (match?.lineup) match.lineup.tiktokUser = "";
+    tiktokNet?.disconnectTikTok();
+    if (!net && tiktokNet) {
+      tiktokNet.leave();
+      tiktokNet = null;
+    }
+    tiktokEl.classList.remove("live");
+    tiktokEl.textContent = "🎵 TikTok";
+    ttOvStatus.textContent = "Sin conectar";
+    ttOvStatus.classList.remove("live");
+    ttOverlay.classList.remove("is-live");
+    say("TikTok desconectado", 2);
+  }
+  ttOverlay.querySelector("[data-ov-disc]").addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (net && !isHost) return;
+    sound.cue("click");
+    disconnectTikTokChannel();
+  });
   ttOverlay.querySelector("[data-ov-min]").addEventListener("pointerdown", (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -844,30 +877,45 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   tiktokEl.type = "button";
   tiktokEl.className = "tiktok hit";
   tiktokEl.textContent = "🎵 TikTok";
+  const ttConnPanel = document.createElement("div");
+  ttConnPanel.className = "tt-conn hit";
+  ttConnPanel.innerHTML = `<header><span>🎵 TikTok Live</span><button type="button" data-tt-conn-close>✕</button></header><input type="text" placeholder="@usuario de TikTok"><div class="acts"><button type="button" class="go" data-tt-go>Conectar</button><button type="button" class="disc" data-tt-disc>Desconectar</button></div>`;
+  const ttConnInput = ttConnPanel.querySelector("input");
+  const ttConnDisc = ttConnPanel.querySelector("[data-tt-disc]");
+  function openTtConn() {
+    ttConnInput.value = loadItem("moba.tiktok") || "";
+    const active = tiktokEl.classList.contains("live") || tiktokEl.textContent.includes("Conectando") || ttOverlay.classList.contains("is-live");
+    ttConnDisc.disabled = !active;
+    ttConnPanel.classList.add("open");
+  }
   tiktokEl.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     e.stopPropagation();
     if (net && !isHost) return;
-    const cur = loadItem("moba.tiktok") || "";
-    const u = prompt("Usuario de TikTok Live (@usuario, vacío para desconectar):", cur);
-    if (u === null) return;
-    const clean = u.trim();
-    saveItem("moba.tiktok", clean);
-    if (clean) connectTikTokChannel(clean, match?.lineup?.serverUrl);
-    else {
-      tiktokNet?.disconnectTikTok();
-      if (!net && tiktokNet) {
-        tiktokNet.leave();
-        tiktokNet = null;
-      }
-      tiktokEl.classList.remove("live");
-      tiktokEl.textContent = "🎵 TikTok";
+    sound.cue("click");
+    if (ttConnPanel.classList.contains("open")) ttConnPanel.classList.remove("open");
+    else openTtConn();
+  });
+  ttConnPanel.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    if (e.target.closest("[data-tt-conn-close]")) {
+      ttConnPanel.classList.remove("open");
+    } else if (e.target.closest("[data-tt-go]")) {
+      const clean = ttConnInput.value.trim();
+      saveItem("moba.tiktok", clean);
+      ttConnPanel.classList.remove("open");
+      if (clean) connectTikTokChannel(clean, match?.lineup?.serverUrl);
+      else disconnectTikTokChannel();
+    } else if (e.target.closest("[data-tt-disc]")) {
+      ttConnPanel.classList.remove("open");
+      disconnectTikTokChannel();
     }
   });
   function bindTikTokRoom(conn) {
     syncTtGifts();
     conn.room.onMessage("tiktokStatus", (st) => {
       tiktokEl.classList.toggle("live", st.status === "connected");
+      ttOverlay.classList.toggle("is-live", st.status === "connected" || st.status === "connecting");
       if (st.status === "connected") {
         tiktokEl.textContent = `🎵 @${st.username}`;
         ttOvStatus.textContent = `@${st.username}`;
@@ -959,6 +1007,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     } else if (e.code === "Escape" && hud.style.display !== "none") {
       if (boardEl.classList.contains("open")) toggleBoard(false);
       else if (ttCfgPanel.classList.contains("open")) ttCfgPanel.classList.remove("open");
+      else if (ttConnPanel.classList.contains("open")) ttConnPanel.classList.remove("open");
       else settingsPanel.toggle();
     }
   });
@@ -1004,7 +1053,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     e.stopPropagation();
     if (player) castBattleSpell(player);
   });
-  hud.append(hint, deadText, skillBar, banner, goldBtn, slots, shop, minimap, pingEl, tiktokEl, ttTestBtn, ttCfgBtn, ttOverlay, ttPanel, ttCfgPanel, score, kdaEl, eventsEl, autoTag, buffBar, recallBtn, spellBtn, channel, boardEl, endScreen, cfgBtn);
+  hud.append(hint, deadText, skillBar, banner, goldBtn, slots, shop, minimap, pingEl, tiktokEl, ttTestBtn, ttCfgBtn, ttOverlay, ttPanel, ttCfgPanel, ttConnPanel, score, kdaEl, eventsEl, autoTag, buffBar, recallBtn, spellBtn, channel, boardEl, endScreen, cfgBtn);
   hud.style.display = "none";
   let speechGeneration = 0;
   let finishBrowserSpeech = null;
