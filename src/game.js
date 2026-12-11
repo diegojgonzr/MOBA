@@ -526,10 +526,10 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       const list = heroes.filter((h) => h.team === tm);
       const totalGold = list.reduce((s, h) => s + Math.floor(h.gold), 0);
       const rows = list.map((h) => {
-        const itemsHtml = [...h.owned].map((id) => ITEM_ART[id] ? svg(ITEM_ART[id], 17) : "").join("") || `<span style="opacity:.4">—</span>`;
+        const itemsHtml = [...h.owned].map((id) => ICON[id] ? svg(ICON[id], 17) : "").join("") || `<span style="opacity:.4">—</span>`;
         const deadTag = h.alive ? "" : ` (${Math.ceil(Math.max(0, h.respawn))}s)`;
         return `<div class="row${h.isPlayer ? " me" : ""}${h.alive ? "" : " dead"}">
-          <div class="hero-cell"><img src="${portraits.url(h.def.id)}" alt=""><span>${h.def.name}${h.isPlayer ? " (Tú)" : ""}${deadTag}</span></div>
+          <div class="hero-cell"><img src="${h.def.portrait}" alt=""><span>${h.def.name}${h.isPlayer ? " (Tú)" : ""}${deadTag}</span></div>
           <div>Nv.${h.level}</div>
           <div>${h.kills}/${h.deaths}/${h.assists}</div>
           <div>🗡️${h.cs || 0}</div>
