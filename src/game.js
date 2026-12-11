@@ -7,6 +7,7 @@ import { t, onLanguage } from "../core/text.js";
 import { placeModel } from "../core/assets.js";
 import { assetUrl } from "../core/paths.js";
 import { createSound } from "./audio/sound.js";
+import { createNotificationQueue } from "./notifications.js";
 import { createLobby } from "./lobby.js";
 import { connectMatch } from "./net.js";
 import { settings, createSettingsPanel } from "./settings.js";
@@ -195,12 +196,23 @@ const WEAPONS = {
   bow() {
     const g = new THREE.Group();
     const body = new THREE.Group();
+    // Mantener el arco anterior hasta que el modelo nuevo termine de cargar.
+    const fallback = new THREE.Group();
     const arc = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.03, 6, 20, Math.PI), mat("#7a4a22"));
     arc.rotation.y = Math.PI / 2;
     arc.castShadow = true;
     const string = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1.12, 4), mat("#f3ead2"));
-    body.add(arc, string);
-    // Orientar el arco perpendicular al antebrazo para que no apunte hacia el suelo
+    fallback.add(arc, string);
+    body.add(fallback);
+    const placed = placeModel("models/arco-lira.glb", body);
+    // El recurso normalizado se apoya en y=0; centrar la empuñadura en la mano.
+    placed.holder.position.set(-0.1, -0.6, 0);
+    placed.holder.visible = false;
+    placed.ready.then(({ model }) => {
+      if (!model) return;
+      fallback.visible = false;
+      placed.holder.visible = true;
+    });
     body.rotation.x = Math.PI / 2;
     body.position.z = 0.08;
     g.add(body);
@@ -319,7 +331,7 @@ html[data-input=touch] #ui .skills,html[data-input=touch] #ui .hint{display:none
   #ui .killfx .x{font:900 26px system-ui,sans-serif;color:var(--c);text-shadow:0 0 10px var(--g)}
   #ui .killfx .t{font:italic 900 30px system-ui,sans-serif;letter-spacing:1px;color:#fff;-webkit-text-stroke:1.5px var(--g);text-shadow:0 0 14px var(--g),0 3px 0 #000;white-space:nowrap}
   #ui .killfx .s{font:800 12px system-ui,sans-serif;color:#e8eefc;text-shadow:0 1px 2px #000;white-space:nowrap}
-  @keyframes killIn{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}10%{opacity:1;transform:translate(-50%,-50%) scale(.92)}16%{transform:translate(-50%,-50%) scale(1.04)}22%{transform:translate(-50%,-50%) scale(1)}82%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+  @keyframes killIn{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}10%{opacity:1;transform:translate(-50%,-50%) scale(.92)}16%{transform:translate(-50%,-50%) scale(1.04)}22%,100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
   @keyframes killGlow{0%{opacity:1;transform:scale(.6)}20%{opacity:.8;transform:scale(1.2)}100%{opacity:.35;transform:scale(1)}}
   @media (max-height:520px){#ui .killfx{top:27%}#ui .killfx img{width:40px;height:40px}#ui .killfx .t{font-size:22px}}
 #ui .end{z-index:6;position:absolute;inset:0;display:none;place-items:center;background:radial-gradient(circle,#0b1630aa,#0b1630ee)}
@@ -404,6 +416,33 @@ html[data-input=touch] #ui .recall{right:calc(184px + env(safe-area-inset-right)
 #ui .tiktok{position:absolute;left:calc(74px + env(safe-area-inset-left));top:calc(166px + env(safe-area-inset-top));display:none;align-items:center;gap:4px;padding:3px 9px;border-radius:10px;background:#0b1630cc;border:1.5px solid #ff2a6d88;font:800 11px system-ui,sans-serif;color:#ffe6f0;box-shadow:0 2px 6px #0006;cursor:pointer;pointer-events:auto}
 #ui .tiktok.live{border-color:#25f4ee;color:#d6fffe}
 #ui .tt-test-btn{position:absolute;left:calc(162px + env(safe-area-inset-left));top:calc(166px + env(safe-area-inset-top));display:none;align-items:center;gap:4px;padding:3px 8px;border-radius:10px;background:#0b1630cc;border:1.5px solid #ffc83d88;font:800 11px system-ui,sans-serif;color:#ffe08a;box-shadow:0 2px 6px #0006;cursor:pointer;pointer-events:auto}
+#ui .tt-cfg-btn{position:absolute;left:calc(234px + env(safe-area-inset-left));top:calc(166px + env(safe-area-inset-top));display:none;align-items:center;gap:4px;padding:3px 8px;border-radius:10px;background:#0b1630cc;border:1.5px solid #25f4ee88;font:800 11px system-ui,sans-serif;color:#b8fffc;box-shadow:0 2px 6px #0006;cursor:pointer;pointer-events:auto}
+#ui .tt-overlay{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(198px + env(safe-area-inset-top));z-index:4;width:232px;display:none;flex-direction:column;gap:5px;padding:8px 10px;border-radius:12px;background:#0b1630cc;border:1.5px solid #25f4ee77;box-shadow:0 4px 14px #0008;color:#fff;font:700 11px system-ui,sans-serif;pointer-events:none}
+#ui .tt-overlay header{display:flex;align-items:center;gap:6px;font:900 11px system-ui,sans-serif;color:#25f4ee;pointer-events:auto}
+#ui .tt-overlay header .st{margin-left:auto;font:800 10px system-ui,sans-serif;color:#a9c4e8;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ui .tt-overlay header .st.live{color:#7dff8a}
+#ui .tt-overlay header button{border:0;background:#ffffff22;color:#fff;border-radius:6px;padding:1px 6px;cursor:pointer;font:900 11px system-ui}
+#ui .tt-overlay.min .ov-body{display:none}
+#ui .tt-overlay .ov-body{display:flex;flex-direction:column;gap:4px}
+#ui .tt-overlay .active-list{display:flex;flex-direction:column;gap:3px}
+#ui .tt-overlay .ov-act{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3px 6px;border-radius:7px;background:#162b56cc;border-left:3px solid ${GOLD};font-size:10px}
+#ui .tt-overlay .ov-act.blue{border-left-color:#5aa8ff}
+#ui .tt-overlay .ov-act.red{border-left-color:#ff5a4a}
+#ui .tt-overlay .feed{display:flex;flex-direction:column;gap:2px;border-top:1px solid #ffffff1a;padding-top:4px;font-size:10px;color:#cfe2ff}
+#ui .tt-overlay .feed div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ui .tt-overlay .empty{opacity:.6;font-style:italic;font-size:10px}
+#ui .tt-cfg{z-index:11;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(660px,94vw);max-height:82vh;overflow-y:auto;display:none;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:#0b1630f5;border:2px solid #25f4eeaa;box-shadow:0 12px 34px #000c;color:#fff;font:700 12px system-ui,sans-serif;pointer-events:auto}
+#ui .tt-cfg.open{display:flex}
+#ui .tt-cfg header{display:flex;align-items:center;gap:8px;font:900 14px system-ui,sans-serif;color:#25f4ee}
+#ui .tt-cfg header button{border:0;background:#ffffff22;color:#fff;border-radius:8px;padding:4px 10px;cursor:pointer;font:800 12px system-ui}
+#ui .tt-cfg header button[data-tt-reset]{margin-left:auto;background:#3a245e}
+#ui .tt-cfg .cfg-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:6px}
+#ui .tt-cfg .cfg-row{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;background:#13254b;border:1px solid #ffffff22;font-size:11px}
+#ui .tt-cfg .cfg-row .lbl{flex:1;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ui .tt-cfg .cfg-row select,#ui .tt-cfg .cfg-row input{background:#0b1630;color:#fff;border:1px solid #ffffff3a;border-radius:6px;padding:2px 5px;font:700 11px system-ui,sans-serif}
+#ui .tt-cfg .cfg-row input{width:52px;text-align:right}
+#ui .tt-cfg .cfg-row label{display:flex;align-items:center;gap:3px;font-size:10px;color:#b8d4f8}
+#ui .tt-cfg .cfg-row .fixed{font-size:10px;color:#8ea6c8;padding:2px 5px;background:#0b163088;border-radius:6px}
 #ui .tt-panel{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(198px + env(safe-area-inset-top));z-index:10;display:none;flex-direction:column;gap:6px;width:264px;max-height:58vh;overflow-y:auto;padding:10px;border-radius:14px;background:#0b1630ee;border:2px solid #25f4eeaa;box-shadow:0 8px 24px #000b;color:#fff;font:700 12px system-ui,sans-serif;pointer-events:auto}
 #ui .tt-panel.open{display:flex}
 #ui .tt-panel header{display:flex;justify-content:space-between;align-items:center;font:900 12px system-ui,sans-serif;color:#25f4ee}
@@ -445,7 +484,9 @@ html[data-input=touch] #ui .recall{right:calc(184px + env(safe-area-inset-right)
   #ui .minimap{top:4px;left:4px;width:112px;height:112px;border-radius:10px}
   #ui .ping{left:4px;top:120px;font-size:10px;padding:2px 7px}
   #ui .tiktok{left:64px;top:120px;font-size:10px;padding:2px 7px}
-  #ui .tt-test-btn{left:138px;top:120px;font-size:10px;padding:2px 6px}
+  #ui .tt-test-btn{left:calc(138px + env(safe-area-inset-left));top:120px;font-size:10px;padding:2px 6px}
+  #ui .tt-cfg-btn{left:calc(198px + env(safe-area-inset-left));top:120px;font-size:10px;padding:2px 6px}
+  #ui .tt-overlay{left:4px;top:146px;width:196px;padding:6px 8px}
   #ui .tt-panel{left:4px;top:146px;width:242px;max-height:52vh;padding:8px}
   #ui .score{top:4px;padding:2px 6px;gap:6px;font-size:15px;border-radius:12px}
   #ui .score b{min-width:28px;padding:1px 6px}
@@ -599,6 +640,134 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   ttTestBtn.type = "button";
   ttTestBtn.className = "tt-test-btn hit";
   ttTestBtn.textContent = "🧪 Probar";
+  const ttCfgBtn = document.createElement("button");
+  ttCfgBtn.type = "button";
+  ttCfgBtn.className = "tt-cfg-btn hit";
+  ttCfgBtn.textContent = "⚙️ Config";
+  const TT_CFG_KEY = "moba.ttConfig.v1";
+  const TT_DEFAULTS = {
+    meteorRain: { label: "☄️ Meteoritos", team: "ally", dur: 120, val: 170, valLabel: "Daño" },
+    earthquake: { label: "🌋 Terremoto", team: "ally", dur: 60, val: 65, valLabel: "Daño" },
+    goldRush: { label: "🪙 Fiebre de Oro", team: "ally", dur: 45, val: 10, valLabel: "Oro/s" },
+    frenzy: { label: "⚡ Furia", team: "ally", dur: 45 },
+    iceAge: { label: "❄️ Edad de Hielo", team: "ally", dur: 30 },
+    lightningStorm: { label: "🌩️ Tormenta", team: "ally", dur: 35, val: 190, valLabel: "Daño" },
+    shieldWall: { label: "🛡️ Escudo Divino", team: "ally", dur: 25, val: 450, valLabel: "Escudo" },
+    noCooldown: { label: "⏳ Sin Cooldown", team: "ally", dur: 20 },
+    xpBoost: { label: "⭐ Lluvia de XP", team: "ally", val: 350, valLabel: "XP" },
+    titanMode: { label: "👑 Modo Titán", team: "ally", dur: 30, val: 350, valLabel: "Escudo" },
+    reviveAll: { label: "👼 Resurrección", team: "ally" },
+    vampire: { label: "🧛 Robo de Vida", team: "ally", dur: 30, val: 45, valLabel: "Drenaje" },
+    enemySlow: { label: "🐌 Pantano", team: "ally", dur: 25 },
+    megaGold: { label: "💰 Lluvia de Oro", team: "ally", val: 250, valLabel: "Oro" },
+    nuke: { label: "💣 Mega Bombardeo", team: "ally", val: 320, valLabel: "Daño" },
+    buff: { label: "🔥 Buffs", team: "ally", dur: 20 },
+    heal: { label: "💚 Curar equipo", team: "ally", val: 25, valLabel: "% Vida" },
+    like: { label: "❤️ 25 Likes", team: "ally", val: 15, valLabel: "Oro" },
+    turtle: { label: "🐢 Tortuga", team: "ally" },
+    boss: { label: "🐉 Señor del Río", team: "ally" },
+    minions: { label: "🛡️ Minions", fixedTeam: true, val: 3, valLabel: "Cant." },
+    chaosWave: { label: "⚔️ Mega Oleada", fixedTeam: true, val: 4, valLabel: "Por carril" },
+  };
+  let ttConfig = (() => {
+    const out = {};
+    let saved = {};
+    try { saved = JSON.parse(loadItem(TT_CFG_KEY) || "{}"); } catch {}
+    for (const [k, d] of Object.entries(TT_DEFAULTS)) out[k] = { ...d, ...(saved[k] || {}) };
+    return out;
+  })();
+  const saveTtConfig = () => {
+    const slim = {};
+    for (const [k, v] of Object.entries(ttConfig)) {
+      slim[k] = { ...(v.team ? { team: v.team } : {}), ...(v.dur != null ? { dur: v.dur } : {}), ...(v.val != null ? { val: v.val } : {}) };
+    }
+    saveItem(TT_CFG_KEY, JSON.stringify(slim));
+  };
+  const ttCfgPanel = document.createElement("div");
+  ttCfgPanel.className = "tt-cfg hit";
+  function renderTtCfg() {
+    const rows = Object.entries(TT_DEFAULTS).map(([k, d]) => {
+      const c = ttConfig[k];
+      const teamCtl = d.fixedTeam
+        ? `<span class="fixed">Fijo</span>`
+        : `<select data-tt-team="${k}">
+            <option value="ally"${c.team === "ally" ? " selected" : ""}>Aliado</option>
+            <option value="enemy"${c.team === "enemy" ? " selected" : ""}>Enemigo</option>
+            <option value="blue"${c.team === "blue" ? " selected" : ""}>Azul</option>
+            <option value="red"${c.team === "red" ? " selected" : ""}>Rojo</option>
+          </select>`;
+      const durCtl = d.dur != null ? `<label>Seg<input type="number" min="5" max="300" step="5" data-tt-dur="${k}" value="${c.dur}"></label>` : "";
+      const valCtl = d.val != null ? `<label>${d.valLabel}<input type="number" min="1" max="5000" step="5" data-tt-val="${k}" value="${c.val}"></label>` : "";
+      return `<div class="cfg-row"><span class="lbl">${d.label}</span>${teamCtl}${durCtl}${valCtl}</div>`;
+    }).join("");
+    ttCfgPanel.innerHTML = `<header><span>⚙️ Configurar eventos TikTok</span><button type="button" data-tt-reset>↺ Restablecer</button><button type="button" data-tt-cfg-close>✕</button></header><div class="cfg-list">${rows}</div>`;
+  }
+  ttCfgBtn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    ttPanel.classList.remove("open");
+    if (!ttCfgPanel.classList.contains("open")) renderTtCfg();
+    ttCfgPanel.classList.toggle("open");
+  });
+  ttCfgPanel.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    if (e.target.closest("[data-tt-cfg-close]")) {
+      ttCfgPanel.classList.remove("open");
+    } else if (e.target.closest("[data-tt-reset]")) {
+      for (const [k, d] of Object.entries(TT_DEFAULTS)) ttConfig[k] = { ...d };
+      saveTtConfig();
+      renderTtCfg();
+      sound.cue("click");
+    }
+  });
+  ttCfgPanel.addEventListener("change", (e) => {
+    const el = e.target;
+    if (el.dataset.ttTeam) ttConfig[el.dataset.ttTeam].team = el.value;
+    else if (el.dataset.ttDur) ttConfig[el.dataset.ttDur].dur = Math.max(5, Math.min(300, Number(el.value) || TT_DEFAULTS[el.dataset.ttDur].dur));
+    else if (el.dataset.ttVal) ttConfig[el.dataset.ttVal].val = Math.max(1, Math.min(5000, Number(el.value) || TT_DEFAULTS[el.dataset.ttVal].val));
+    saveTtConfig();
+  });
+  const ttOverlay = document.createElement("div");
+  ttOverlay.className = "tt-overlay";
+  ttOverlay.innerHTML = `<header><span>📺 TikTok</span><span class="st">Sin conectar</span><button type="button" data-ov-min>—</button></header><div class="ov-body"><div class="active-list"><div class="empty">Sin eventos activos</div></div><div class="feed"></div></div>`;
+  const ttOvStatus = ttOverlay.querySelector(".st");
+  const ttOvActive = ttOverlay.querySelector(".active-list");
+  const ttOvFeed = ttOverlay.querySelector(".feed");
+  ttOverlay.querySelector("[data-ov-min]").addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    ttOverlay.classList.toggle("min");
+    e.currentTarget.textContent = ttOverlay.classList.contains("min") ? "+" : "—";
+  });
+  const ttFeed = [];
+  function pushTtFeed(ev, team, label) {
+    const badge = team === "blue" ? "🔵" : "🔴";
+    ttFeed.unshift(`${badge} @${ev.user}: ${label}`);
+    if (ttFeed.length > 5) ttFeed.length = 5;
+    ttOvFeed.innerHTML = ttFeed.map((line) => `<div>${line}</div>`).join("");
+  }
+  function drawTtOverlay() {
+    if (!match || ttOverlay.style.display === "none") return;
+    const items = [
+      ["meteorRain", "☄️ Meteoritos"],
+      ["earthquake", "🌋 Terremoto"],
+      ["goldRush", "🪙 Fiebre Oro"],
+      ["frenzy", "⚡ Furia"],
+      ["iceAge", "❄️ Edad Hielo"],
+      ["lightningStorm", "🌩️ Tormenta"],
+      ["noCooldown", "⏳ Sin Cooldown"],
+      ["titanMode", "👑 Titán"],
+      ["vampire", "🧛 Vampiro"],
+      ["enemySlow", "🐌 Pantano"],
+    ].filter(([k]) => mapEvents[k] > 0);
+    const html = items.length
+      ? items.map(([k, lbl]) => {
+          const tm = side(k);
+          return `<div class="ov-act ${tm}"><span>${lbl}</span><b>${Math.ceil(mapEvents[k])}s · ${tm === "blue" ? "Azul" : "Rojo"}</b></div>`;
+        }).join("")
+      : `<div class="empty">Sin eventos activos</div>`;
+    if (ttOvActive.innerHTML !== html) ttOvActive.innerHTML = html;
+  }
   const ttPanel = document.createElement("div");
   ttPanel.className = "tt-panel hit";
   const TT_TESTS = [
@@ -632,6 +801,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     e.preventDefault();
     e.stopPropagation();
     ttPanel.classList.toggle("open");
+    ttCfgPanel.classList.remove("open");
   });
   ttPanel.addEventListener("pointerdown", (e) => {
     e.preventDefault();
@@ -647,9 +817,12 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     if (!item) return;
     sound.cue("click");
     const allyTeam = player?.team || "blue";
-    const resolvedTeam = item.ev.team === "enemy" ? (allyTeam === "blue" ? "red" : "blue") : item.ev.team === "ally" ? allyTeam : item.ev.team;
+    const cfg = ttConfig[item.ev.type];
+    const rawTeam = item.ev.team || cfg?.team || "ally";
+    const resolvedTeam = rawTeam === "enemy" ? (allyTeam === "blue" ? "red" : "blue") : rawTeam === "ally" ? allyTeam : rawTeam;
+    const dur = cfg?.dur ?? item.ev.dur;
     if (net && isHost) net.testTikTok(item.ev.type, resolvedTeam);
-    else handleTikTokEvent({ ...item.ev, team: resolvedTeam });
+    else handleTikTokEvent({ ...item.ev, team: resolvedTeam, ...(dur != null ? { dur } : {}) });
   });
   const tiktokEl = document.createElement("button");
   tiktokEl.type = "button";
@@ -680,14 +853,22 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       tiktokEl.classList.toggle("live", st.status === "connected");
       if (st.status === "connected") {
         tiktokEl.textContent = `🎵 @${st.username}`;
+        ttOvStatus.textContent = `@${st.username}`;
+        ttOvStatus.classList.add("live");
         say(`TikTok Live conectado a @${st.username}`, 2.5);
       } else if (st.status === "connecting") {
         tiktokEl.textContent = `🎵 Conectando…`;
+        ttOvStatus.textContent = "Conectando…";
+        ttOvStatus.classList.remove("live");
       } else if (st.status === "error") {
         tiktokEl.textContent = `🎵 TikTok`;
+        ttOvStatus.textContent = "Sin conectar";
+        ttOvStatus.classList.remove("live");
         say(`TikTok: ${st.error || "No conectado"}`, 3);
       } else {
         tiktokEl.textContent = `🎵 TikTok`;
+        ttOvStatus.textContent = "Sin conectar";
+        ttOvStatus.classList.remove("live");
       }
     });
     conn.room.onMessage("tiktokEvent", (ev) => {
@@ -758,6 +939,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       toggleBoard();
     } else if (e.code === "Escape" && hud.style.display !== "none") {
       if (boardEl.classList.contains("open")) toggleBoard(false);
+      else if (ttCfgPanel.classList.contains("open")) ttCfgPanel.classList.remove("open");
       else settingsPanel.toggle();
     }
   });
@@ -775,7 +957,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     shutdown: ["#ffe9a0", "#d48a00"],
     enemy: ["#ff9a9a", "#c01028"],
   };
-  function showKill({ killer, victim, title, sub, tier }) {
+  function renderKill({ killer, victim, title, sub, tier }) {
     const [c, g] = KILL_TIERS[tier] ?? KILL_TIERS.kill;
     killFx.style.setProperty("--c", c);
     killFx.style.setProperty("--g", g);
@@ -794,47 +976,86 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     killFx.classList.add("on");
   }
   hud.append(killFx);
-  hud.append(hint, deadText, skillBar, banner, goldBtn, slots, shop, minimap, pingEl, tiktokEl, ttTestBtn, ttPanel, score, kdaEl, eventsEl, autoTag, buffBar, recallBtn, channel, boardEl, endScreen, cfgBtn);
+  hud.append(hint, deadText, skillBar, banner, goldBtn, slots, shop, minimap, pingEl, tiktokEl, ttTestBtn, ttCfgBtn, ttOverlay, ttPanel, ttCfgPanel, score, kdaEl, eventsEl, autoTag, buffBar, recallBtn, channel, boardEl, endScreen, cfgBtn);
   hud.style.display = "none";
-  let bannerTime = 0;
-  function say(text, seconds = 3) {
-    banner.textContent = text;
-    banner.style.opacity = 1;
-    bannerTime = seconds;
+  let speechGeneration = 0;
+  let finishBrowserSpeech = null;
+  // Síntesis de reserva para eventos y para un audio del locutor que no esté disponible.
+  function browserSpeech(text, lang) {
+    if (!settings.get("voices") || typeof speechSynthesis === "undefined" || typeof SpeechSynthesisUtterance === "undefined") return Promise.resolve();
+    return new Promise((resolve) => {
+      let done = false;
+      let timer;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        if (finishBrowserSpeech === finish) finishBrowserSpeech = null;
+        resolve();
+      };
+      try {
+        const u = new SpeechSynthesisUtterance(text);
+        const voices = speechSynthesis.getVoices();
+        const english = lang === "en";
+        const pre = english ? /^en/i : /^es/i;
+        const male = english ? /david|mark|george|daniel|ryan|guy|male|google us/i : /pablo|jorge|raul|raúl|alvaro|álvaro|diego|enrique|male|hombre/i;
+        const deep = voices.find((v) => pre.test(v.lang) && male.test(v.name)) || voices.find((v) => pre.test(v.lang));
+        if (deep) u.voice = deep;
+        u.lang = deep?.lang || (english ? "en-US" : "es-ES");
+        u.rate = 0.82;
+        u.pitch = 0.35;
+        u.volume = 1;
+        u.onend = finish;
+        u.onerror = finish;
+        finishBrowserSpeech = finish;
+        // Si el navegador nunca arranca la voz, no bloquear todos los avisos indefinidamente.
+        timer = setTimeout(() => { speechSynthesis.cancel(); finish(); }, 20000);
+        speechSynthesis.speak(u);
+      } catch { finish(); }
+    });
   }
-  // Anuncio hablado por el navegador en el idioma de voces elegido (es: texto, en: versión inglesa)
-  function announceVoice(text, en = text) {
-    const english = settings.get("voiceLang") === "en";
-    text = english ? en : text;
-    if (!settings.get("voices") || typeof speechSynthesis === "undefined") return;
+  function stopQueuedVoice() {
+    speechGeneration++;
+    sound.stopAnnouncer();
+    if (finishBrowserSpeech) {
+      const finish = finishBrowserSpeech;
+      try { speechSynthesis.cancel(); } catch {}
+      finish();
+    }
+  }
+  async function speakQueued(speech) {
+    if (!settings.get("voices")) return;
+    const version = speechGeneration;
+    sound.setAnnouncementActive(true);
     try {
-      // Impacto grave de arena para acompañar la voz épica
-      const now = context.currentTime;
-      const osc = context.createOscillator();
-      const g = context.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(110, now);
-      osc.frequency.exponentialRampToValueAtTime(38, now + 0.45);
-      g.gain.setValueAtTime(0.35, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
-      osc.connect(g).connect(audio.bus("ui"));
-      osc.start(now);
-      osc.stop(now + 0.52);
-
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      const voices = speechSynthesis.getVoices();
-      // Voz masculina del idioma elegido si la hay
-      const pre = english ? /^en/i : /^es/i;
-      const male = english ? /david|mark|george|daniel|ryan|guy|male|google us/i : /pablo|jorge|raul|raúl|alvaro|álvaro|diego|enrique|male|hombre/i;
-      const deep = voices.find((v) => pre.test(v.lang) && male.test(v.name)) || voices.find((v) => pre.test(v.lang));
-      if (deep) u.voice = deep;
-      u.lang = deep?.lang || (english ? "en-US" : "es-ES");
-      u.rate = 0.82;
-      u.pitch = 0.35;
-      u.volume = 1;
-      speechSynthesis.speak(u);
-    } catch {}
+      const played = speech.key ? await sound.announce(speech.key, speech.lang) : false;
+      if (!played && version === speechGeneration && settings.get("voices")) {
+        await browserSpeech(speech.lang === "en" ? speech.en : speech.es, speech.lang);
+      }
+    } finally {
+      if (version === speechGeneration) sound.setAnnouncementActive(false);
+    }
+  }
+  const notices = createNotificationQueue({
+    show(item) {
+      if (item.type === "kill") renderKill(item);
+      else { banner.textContent = item.text; banner.style.opacity = 1; }
+    },
+    hide(item) {
+      if (item.type === "kill") killFx.classList.remove("on");
+      else banner.style.opacity = 0;
+    },
+    speak: speakQueued,
+    stop: stopQueuedVoice,
+  });
+  const unsubscribeNoticeSettings = settings.on((key, value) => {
+    if (key === "voices" && !value) stopQueuedVoice();
+  });
+  function say(text, seconds = 3) {
+    notices.enqueue({ type: "banner", text, seconds });
+  }
+  function saySpoken(text, seconds, es, en = es) {
+    notices.enqueue({ type: "banner", text, seconds, speech: { es, en, lang: settings.get("voiceLang") } });
   }
 
   const SKILLS = [
@@ -1497,7 +1718,10 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       tiktokNet = net;
       tiktokEl.style.display = isHost ? "flex" : "none";
       ttTestBtn.style.display = isHost ? "flex" : "none";
+      ttCfgBtn.style.display = isHost ? "flex" : "none";
+      ttOverlay.style.display = "flex";
       ttPanel.classList.remove("open");
+      ttCfgPanel.classList.remove("open");
     boardEl.classList.remove("open");
       tiktokEl.textContent = "🎵 TikTok";
       if (lineup.tiktokUser && isHost) connectTikTokChannel(lineup.tiktokUser, lineup.serverUrl);
@@ -1505,7 +1729,10 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       tiktokNet = null;
       tiktokEl.style.display = "flex";
       ttTestBtn.style.display = "flex";
+      ttCfgBtn.style.display = "flex";
+      ttOverlay.style.display = "flex";
       ttPanel.classList.remove("open");
+      ttCfgPanel.classList.remove("open");
     boardEl.classList.remove("open");
       tiktokEl.classList.remove("live");
       tiktokEl.textContent = "🎵 TikTok";
@@ -1547,6 +1774,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   }
 
   function resetMatch() {
+    notices.clear();
     for (const h of heroes) {
       h.anim.dispose();
       scene.remove(h.obj);
@@ -1719,8 +1947,8 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         key = unit.team === player?.team ? "ally-slain" : "enemy-slain";
       }
       const sub = killerHero ? (killer.isPlayer ? `Has derrotado a ${unit.def.name}` : unit.isPlayer ? `${killer.def.name} te ha derrotado` : `${killer.def.name} ha derrotado a ${unit.def.name}`) : unit.isPlayer ? "Has caído" : `${unit.def.name} ha caído`;
-      showKill({ killer: killerHero ? killer : null, victim: unit, title, sub, tier });
-      if (!sound.announce(key)) announceVoice(title.replace(/[¡!]/g, ""), key.replace(/-/g, " "));
+      notices.enqueue({ type: "kill", killer: killerHero ? killer : null, victim: unit, title, sub, tier, seconds: 2.6,
+        speech: { key, es: title.replace(/[¡!]/g, ""), en: key.replace(/-/g, " "), lang: en ? "en" : "es" } });
       sound.cue(streak >= 4 ? "win" : "heroKill");
     }
   }
@@ -4022,6 +4250,9 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     for (const k in eventSide) delete eventSide[k];
     for (const h of heroes) h.obj?.scale?.setScalar(1);
     eventsEl.innerHTML = "";
+    ttFeed.length = 0;
+    ttOvFeed.innerHTML = "";
+    ttOvActive.innerHTML = `<div class="empty">Sin eventos activos</div>`;
   }
   function drawMapEvents() {
     const tags = [];
@@ -4050,7 +4281,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         mesh.rotation.x = -Math.PI / 2;
         mesh.position.set(at.x, 0.07, at.z);
         scene.add(mesh);
-        zones.push({ at, s: { radius: 3.2, stun: 0.5, color: "#ff6a2a" }, t: 0, delay: 0.85, mesh, from: champ(side("meteorRain")), damage: 170 });
+        zones.push({ at, s: { radius: 3.2, stun: 0.5, color: "#ff6a2a" }, t: 0, delay: 0.85, mesh, from: champ(side("meteorRain")), damage: ttConfig.meteorRain.val });
         // Cae el meteorito: la hoja pasa por la caída, el impacto y el humo
         sheetFx("mapa-meteorito", at.clone().setY(1.6), 8, { dur: 1.5 });
       }
@@ -4066,7 +4297,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
           if (!u.alive || u.kind === "tower" || u.kind === "core") continue;
           if (u.team !== side("earthquake")) {
             u.slow = Math.max(u.slow ?? 0, 1.5);
-            damage(u, 65, { from: champ(side("earthquake")) });
+            damage(u, ttConfig.earthquake.val, { from: champ(side("earthquake")) });
           }
         }
         if (player) ring(player.obj.position, 8, "#ff9a4d", 0.7);
@@ -4079,7 +4310,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     }
     if (mapEvents.goldRush > 0) {
       mapEvents.goldRush = Math.max(0, mapEvents.goldRush - delta);
-      for (const h of heroes) if (h.alive && h.team === side("goldRush")) h.gold += 10 * delta;
+      for (const h of heroes) if (h.alive && h.team === side("goldRush")) h.gold += ttConfig.goldRush.val * delta;
     }
     if (mapEvents.frenzy > 0) {
       mapEvents.frenzy = Math.max(0, mapEvents.frenzy - delta);
@@ -4117,7 +4348,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
           mesh.rotation.x = -Math.PI / 2;
           mesh.position.set(at.x, 0.08, at.z);
           scene.add(mesh);
-          zones.push({ at, s: { radius: 2.6, stun: 0.6, color: "#78e8ff" }, t: 0, delay: 0.45, mesh, from: champ(side("lightningStorm")), damage: 190 });
+          zones.push({ at, s: { radius: 2.6, stun: 0.6, color: "#78e8ff" }, t: 0, delay: 0.45, mesh, from: champ(side("lightningStorm")), damage: ttConfig.lightningStorm.val });
           sheetFx("mapa-rayo", at.clone().setY(2.2), 7, { dur: 0.9 });
         }
       }
@@ -4152,8 +4383,8 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
           for (const u of units) {
             if (!u.alive || u.team === h.team || u.kind === "tower" || u.kind === "core") continue;
             if (u.obj.position.distanceTo(h.obj.position) <= 8) {
-              damage(u, 45, { from: h });
-              drained += 35;
+              damage(u, ttConfig.vampire.val, { from: h });
+              drained += Math.round(ttConfig.vampire.val * 0.78);
             }
           }
           if (drained > 0) {
@@ -4181,15 +4412,21 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   }
   function handleTikTokEvent(ev) {
     if (!match || !scenery || ended) return;
+    const cfg = ttConfig[ev.type];
     const allyTeam = player?.team || "blue";
     const enemyTeam = allyTeam === "blue" ? "red" : "blue";
-    const team = ev.team === "enemy" ? enemyTeam : ev.team === "ally" ? allyTeam : (ev.team || allyTeam);
+    const rawTeam = ev.team || cfg?.team || allyTeam;
+    const team = rawTeam === "enemy" ? enemyTeam : rawTeam === "ally" ? allyTeam : rawTeam;
+    const dur = ev.dur ?? cfg?.dur;
+    const val = cfg?.val;
+    if (ev.type !== "mysteryBox") pushTtFeed(ev, team, TT_DEFAULTS[ev.type]?.label || ev.gift || ev.type);
     if (ev.type === "minions") {
       say(`🎵 @${ev.user}: ¡Refuerzos para ${team === "blue" ? "Azul" : "Rojo"}!`, 2.2);
       if (isHost) {
         const lane = scenery.lanes[Math.floor(Math.random() * scenery.lanes.length)];
-        for (let i = 0; i < 3; i++) {
-          const off = (i - 1) * 1.3;
+        const count = Math.max(1, val || 3);
+        for (let i = 0; i < count; i++) {
+          const off = (i - (count - 1) / 2) * 1.3;
           const s = team === "blue" ? 7 + i * 0.8 : lane.length - 7 - i * 0.8;
           spawnMinionUnit(team, lane, s, off);
         }
@@ -4199,97 +4436,90 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       if (isHost) {
         for (const h of heroes) {
           if (h.alive && h.team === team) {
-            h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.25);
+            h.hp = Math.min(h.maxHp, h.hp + h.maxHp * ((val || 25) / 100));
             ring(h.obj.position, 2, "#7dff8a", 0.6);
           }
         }
       }
     } else if (ev.type === "like") {
-      say(`🎵 +25 likes de @${ev.user} (+15 oro)`, 2);
+      const g = val || 15;
+      say(`🎵 +25 likes de @${ev.user} (+${g} oro)`, 2);
       if (isHost) {
-        for (const h of heroes) if (h.alive && h.team === team) giveGold(h, 15, h.obj.position);
+        for (const h of heroes) if (h.alive && h.team === team) giveGold(h, g, h.obj.position);
       }
     } else if (ev.type === "buff") {
-      say(`🎁 @${ev.user} envió ${ev.gift} (¡Buff!)`, 2.5);
-      if (isHost && player?.alive) {
-        player.buffs.red = Math.max(player.buffs.red ?? 0, 20);
-        player.buffs.blue = Math.max(player.buffs.blue ?? 0, 20);
-        ring(player.obj.position, 2.2, GOLD, 0.7);
-      }
-    } else if (ev.type === "turtle" || ev.type === "boss") {
-      say(`🎁 @${ev.user} envió ${ev.gift} (¡Jefe aliado!)`, 3);
-      announceVoice("¡Jefe aliado invocado!", "Allied boss summoned!");
-      if (isHost) spawnSummon(ev.type, team);
-    } else if (ev.type === "meteorRain") {
-      mapEvents.meteorRain = Math.max(mapEvents.meteorRain, ev.dur || 120);
-      eventSide.meteorRain = team;
-      say(`☄️ @${ev.user} (${ev.gift}): ¡LLUVIA DE METEORITOS (2 min)!`, 3.5);
-      announceVoice("¡Lluvia de meteoritos!", "Meteor shower!");
-    } else if (ev.type === "earthquake") {
-      mapEvents.earthquake = Math.max(mapEvents.earthquake, ev.dur || 60);
-      eventSide.earthquake = team;
-      say(`🌋 @${ev.user} (${ev.gift}): ¡TERREMOTO EN EL MAPA (1 min)!`, 3.5);
-      announceVoice("¡Terremoto!", "Earthquake!");
-    } else if (ev.type === "goldRush") {
-      mapEvents.goldRush = Math.max(mapEvents.goldRush, ev.dur || 45);
-      eventSide.goldRush = team;
-      say(`🪙 @${ev.user} (${ev.gift}): ¡FIEBRE DE ORO!`, 3);
-      announceVoice("¡Fiebre de oro!", "Gold rush!");
-    } else if (ev.type === "frenzy") {
-      mapEvents.frenzy = Math.max(mapEvents.frenzy, ev.dur || 45);
-      eventSide.frenzy = team;
-      say(`⚡ @${ev.user} (${ev.gift}): ¡FURIA DE VELOCIDAD!`, 3);
-      announceVoice("¡Furia de velocidad!", "Fury activated!");
-    } else if (ev.type === "iceAge") {
-      mapEvents.iceAge = Math.max(mapEvents.iceAge, ev.dur || 30);
-      eventSide.iceAge = team;
-      say(`❄️ @${ev.user} (${ev.gift || "Hielo"}): ¡EDAD DE HIELO (30s)!`, 3);
-      announceVoice("¡Edad de hielo!", "Ice age!");
-    } else if (ev.type === "lightningStorm") {
-      mapEvents.lightningStorm = Math.max(mapEvents.lightningStorm, ev.dur || 35);
-      eventSide.lightningStorm = team;
-      say(`🌩️ @${ev.user} (${ev.gift || "Tormenta"}): ¡TORMENTA ELÉCTRICA!`, 3);
-      announceVoice("¡Tormenta eléctrica!", "Lightning storm!");
-    } else if (ev.type === "shieldWall") {
-      say(`🛡️ @${ev.user} (${ev.gift || "Escudo"}): ¡ESCUDO DIVINO!`, 2.8);
-      announceVoice("¡Escudo divino!", "Divine shield!");
+      const d = dur || 20;
+      say(`🎁 @${ev.user} envió ${ev.gift} (¡Buff ${d}s!)`, 2.5);
       if (isHost) {
         for (const h of heroes) if (h.alive && h.team === team) {
-          h.shield = Math.max(h.shield || 0, 450);
-          h.shieldTime = Math.max(h.shieldTime || 0, ev.dur || 25);
+          h.buffs.red = Math.max(h.buffs.red ?? 0, d);
+          h.buffs.blue = Math.max(h.buffs.blue ?? 0, d);
+          ring(h.obj.position, 2.2, GOLD, 0.7);
+        }
+      }
+    } else if (ev.type === "turtle" || ev.type === "boss") {
+      saySpoken(`🎁 @${ev.user} envió ${ev.gift} (¡Jefe ${team === "blue" ? "Azul" : "Rojo"}!)`, 3, "¡Jefe invocado!", "Boss summoned!");
+      if (isHost) spawnSummon(ev.type, team);
+    } else if (ev.type === "meteorRain") {
+      mapEvents.meteorRain = Math.max(mapEvents.meteorRain, dur || 120);
+      eventSide.meteorRain = team;
+      saySpoken(`☄️ @${ev.user} (${ev.gift}): ¡LLUVIA DE METEORITOS (${dur || 120}s)!`, 3.5, "¡Lluvia de meteoritos!", "Meteor shower!");
+    } else if (ev.type === "earthquake") {
+      mapEvents.earthquake = Math.max(mapEvents.earthquake, dur || 60);
+      eventSide.earthquake = team;
+      saySpoken(`🌋 @${ev.user} (${ev.gift}): ¡TERREMOTO EN EL MAPA (${dur || 60}s)!`, 3.5, "¡Terremoto!", "Earthquake!");
+    } else if (ev.type === "goldRush") {
+      mapEvents.goldRush = Math.max(mapEvents.goldRush, dur || 45);
+      eventSide.goldRush = team;
+      saySpoken(`🪙 @${ev.user} (${ev.gift}): ¡FIEBRE DE ORO (${dur || 45}s)!`, 3, "¡Fiebre de oro!", "Gold rush!");
+    } else if (ev.type === "frenzy") {
+      mapEvents.frenzy = Math.max(mapEvents.frenzy, dur || 45);
+      eventSide.frenzy = team;
+      saySpoken(`⚡ @${ev.user} (${ev.gift}): ¡FURIA DE VELOCIDAD (${dur || 45}s)!`, 3, "¡Furia de velocidad!", "Fury activated!");
+    } else if (ev.type === "iceAge") {
+      mapEvents.iceAge = Math.max(mapEvents.iceAge, dur || 30);
+      eventSide.iceAge = team;
+      saySpoken(`❄️ @${ev.user} (${ev.gift || "Hielo"}): ¡EDAD DE HIELO (${dur || 30}s)!`, 3, "¡Edad de hielo!", "Ice age!");
+    } else if (ev.type === "lightningStorm") {
+      mapEvents.lightningStorm = Math.max(mapEvents.lightningStorm, dur || 35);
+      eventSide.lightningStorm = team;
+      saySpoken(`🌩️ @${ev.user} (${ev.gift || "Tormenta"}): ¡TORMENTA ELÉCTRICA (${dur || 35}s)!`, 3, "¡Tormenta eléctrica!", "Lightning storm!");
+    } else if (ev.type === "shieldWall") {
+      saySpoken(`🛡️ @${ev.user} (${ev.gift || "Escudo"}): ¡ESCUDO DIVINO!`, 2.8, "¡Escudo divino!", "Divine shield!");
+      if (isHost) {
+        for (const h of heroes) if (h.alive && h.team === team) {
+          h.shield = Math.max(h.shield || 0, val || 450);
+          h.shieldTime = Math.max(h.shieldTime || 0, dur || 25);
           ring(h.obj.position, 2.5, "#6ad7ff", 0.7);
         }
       }
     } else if (ev.type === "noCooldown") {
-      mapEvents.noCooldown = Math.max(mapEvents.noCooldown, ev.dur || 20);
+      mapEvents.noCooldown = Math.max(mapEvents.noCooldown, dur || 20);
       eventSide.noCooldown = team;
-      say(`⏳ @${ev.user} (${ev.gift || "Reloj"}): ¡PODERES SIN ENFRIAMIENTO!`, 3);
-      announceVoice("¡Poder ilimitado!", "Unlimited power!");
+      saySpoken(`⏳ @${ev.user} (${ev.gift || "Reloj"}): ¡PODERES SIN ENFRIAMIENTO (${dur || 20}s)!`, 3, "¡Poder ilimitado!", "Unlimited power!");
     } else if (ev.type === "xpBoost") {
-      say(`⭐ @${ev.user} (${ev.gift || "Estrella"}): ¡LLUVIA DE EXPERIENCIA!`, 2.8);
-      announceVoice("¡Lluvia de experiencia!", "Experience boost!");
+      saySpoken(`⭐ @${ev.user} (${ev.gift || "Estrella"}): ¡LLUVIA DE EXPERIENCIA!`, 2.8, "¡Lluvia de experiencia!", "Experience boost!");
       if (isHost) {
         for (const h of heroes) if (h.team === team) {
-          gainXp(h, 350);
+          gainXp(h, val || 350);
           ring(h.obj.position, 2.3, GOLD, 0.7);
         }
       }
     } else if (ev.type === "titanMode") {
-      mapEvents.titanMode = Math.max(mapEvents.titanMode, ev.dur || 30);
+      const d = dur || 30;
+      mapEvents.titanMode = Math.max(mapEvents.titanMode, d);
       eventSide.titanMode = team;
-      say(`👑 @${ev.user} (${ev.gift || "Corona"}): ¡MODO TITÁN ACTIVADO!`, 3);
-      announceVoice("¡Modo titán!", "Titan mode!");
+      saySpoken(`👑 @${ev.user} (${ev.gift || "Corona"}): ¡MODO TITÁN ACTIVADO (${d}s)!`, 3, "¡Modo titán!", "Titan mode!");
       if (isHost) {
         for (const h of heroes) if (h.alive && h.team === team) {
           h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.35);
-          h.shield = Math.max(h.shield || 0, 350);
-          h.shieldTime = Math.max(h.shieldTime || 0, 30);
+          h.shield = Math.max(h.shield || 0, val || 350);
+          h.shieldTime = Math.max(h.shieldTime || 0, d);
           ring(h.obj.position, 3, GOLD, 0.8);
         }
       }
     } else if (ev.type === "reviveAll") {
-      say(`👼 @${ev.user} (${ev.gift || "Fénix"}): ¡RESURRECCIÓN DEL EQUIPO!`, 3);
-      announceVoice("¡Equipo resucitado!", "Team resurrected!");
+      saySpoken(`👼 @${ev.user} (${ev.gift || "Fénix"}): ¡RESURRECCIÓN DEL EQUIPO!`, 3, "¡Equipo resucitado!", "Team resurrected!");
       if (isHost) {
         for (const h of heroes) if (h.team === team) {
           if (!h.alive) h.respawn = 0.05;
@@ -4298,26 +4528,24 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         }
       }
     } else if (ev.type === "vampire") {
-      mapEvents.vampire = Math.max(mapEvents.vampire, ev.dur || 30);
+      mapEvents.vampire = Math.max(mapEvents.vampire, dur || 30);
       eventSide.vampire = team;
-      say(`🧛 @${ev.user} (${ev.gift || "Murciélago"}): ¡ROBO DE VIDA ACTIVO!`, 3);
-      announceVoice("¡Robo de vida!", "Vampire mode!");
+      saySpoken(`🧛 @${ev.user} (${ev.gift || "Murciélago"}): ¡ROBO DE VIDA ACTIVO (${dur || 30}s)!`, 3, "¡Robo de vida!", "Vampire mode!");
     } else if (ev.type === "chaosWave") {
       const label = team === "blue" ? "AZUL" : "ROJA";
-      say(`⚔️ @${ev.user} (${ev.gift || "Ejército"}): ¡MEGA OLEADA ${label} EN LOS 3 CARRILES!`, 3);
-      announceVoice(team === allyTeam ? "¡Llega una mega oleada aliada!" : "¡Cuidado, mega oleada enemiga!", team === allyTeam ? "Mega wave incoming!" : "Enemy mega wave incoming!");
+      saySpoken(`⚔️ @${ev.user} (${ev.gift || "Ejército"}): ¡MEGA OLEADA ${label} EN LOS 3 CARRILES!`, 3, team === allyTeam ? "¡Llega una mega oleada aliada!" : "¡Cuidado, mega oleada enemiga!", team === allyTeam ? "Mega wave incoming!" : "Enemy mega wave incoming!");
       if (isHost) {
+        const cnt = Math.max(1, val || 4);
         for (const lane of scenery.lanes) {
-          for (let i = 0; i < 4; i++) {
-            const off = (i - 1.5) * 1.25;
+          for (let i = 0; i < cnt; i++) {
+            const off = (i - (cnt - 1) / 2) * 1.25;
             const s = team === "blue" ? 7 + i * 0.8 : lane.length - 7 - i * 0.8;
             spawnMinionUnit(team, lane, s, off);
           }
         }
       }
     } else if (ev.type === "nuke") {
-      say(`💣 @${ev.user} (${ev.gift || "Bomba"}): ¡MEGA BOMBARDEO ENEMIGO!`, 3);
-      announceVoice("¡Bombardeo en camino!", "Bombardment incoming!");
+      saySpoken(`💣 @${ev.user} (${ev.gift || "Bomba"}): ¡MEGA BOMBARDEO ENEMIGO!`, 3, "¡Bombardeo en camino!", "Bombardment incoming!");
       if (isHost) {
         shake(0.8);
         const enemies = heroes.filter((h) => h.alive && h.team !== team);
@@ -4327,21 +4555,20 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
           mesh.rotation.x = -Math.PI / 2;
           mesh.position.set(at.x, 0.08, at.z);
           scene.add(mesh);
-          zones.push({ at, s: { radius: 4.2, stun: 1.0, color: "#ff3d5a" }, t: 0, delay: 0.75, mesh, from: champ(team), damage: 320 });
+          zones.push({ at, s: { radius: 4.2, stun: 1.0, color: "#ff3d5a" }, t: 0, delay: 0.75, mesh, from: champ(team), damage: val || 320 });
           sheetFx("mapa-bombardeo", at.clone().setY(1.8), 11, { dur: 1.8 });
         }
       }
     } else if (ev.type === "enemySlow") {
-      mapEvents.enemySlow = Math.max(mapEvents.enemySlow, ev.dur || 25);
+      mapEvents.enemySlow = Math.max(mapEvents.enemySlow, dur || 25);
       eventSide.enemySlow = team;
-      say(`🐌 @${ev.user} (${ev.gift || "Pantano"}): ¡PANTANO ENEMIGO (25s)!`, 3);
-      announceVoice("¡Enemigos atrapados en el pantano!", "Enemies slowed!");
+      saySpoken(`🐌 @${ev.user} (${ev.gift || "Pantano"}): ¡PANTANO ENEMIGO (${dur || 25}s)!`, 3, "¡Enemigos atrapados en el pantano!", "Enemies slowed!");
     } else if (ev.type === "megaGold") {
-      say(`💰 @${ev.user}: ¡+250 Oro al equipo!`, 2.8);
-      announceVoice("¡Lluvia de oro!", "Gold shower!");
+      const g = val || 250;
+      saySpoken(`💰 @${ev.user}: ¡+${g} Oro al equipo!`, 2.8, "¡Lluvia de oro!", "Gold shower!");
       if (isHost) {
         for (const h of heroes) if (h.team === team) {
-          giveGold(h, 250, h.obj.position);
+          giveGold(h, g, h.obj.position);
           ring(h.obj.position, 2.2, GOLD, 0.7);
         }
       }
@@ -4492,8 +4719,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   const api = {
     update(delta) {
       delta = Math.min(delta, 0.05);
-      bannerTime -= delta;
-      if (bannerTime <= 0) banner.style.opacity = 0;
+      notices.update(delta);
       if (!match || !player || !scenery) return;
       if (ended || flow.state !== "playing") {
         for (const h of heroes) h.anim.update(delta);
@@ -4667,6 +4893,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       score.children[2].textContent = match.kills[enemyTeam(player.team)];
       drawTeamAllies();
       drawMapEvents();
+      drawTtOverlay();
       const kdaNums = kdaEl.querySelectorAll("b");
       kdaNums[0].textContent = player.kills;
       kdaNums[1].textContent = player.deaths;
@@ -4771,6 +4998,8 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       scene.remove(moveMarker);
       moveMarker.geometry.dispose();
       moveMarker.material.dispose();
+      notices.clear();
+      unsubscribeNoticeSettings();
       sound.dispose();
       lobby.dispose();
       style.remove();
