@@ -279,13 +279,13 @@ const ITEMS = [
 
 /* ---------- estilos del HUD ---------- */
 const CSS = `
-#ui .bar{position:absolute;width:64px;height:9px;margin-left:-32px;border-radius:4px;background:#1b1f2a;border:2px solid #0b0e15;box-shadow:0 2px 3px #0006}
+#ui .bar{position:absolute;width:54px;height:7px;margin-left:-27px;border-radius:3px;background:#1b1f2a;border:1.5px solid #0b0e15;box-shadow:0 2px 3px #0006;transform:translateY(-14px)}
 #ui .bar i{display:block;height:100%;border-radius:2px;transition:width .12s}
 #ui .bar.blue i{background:linear-gradient(#7fd0ff,${BLUE})}
 #ui .bar.red i{background:linear-gradient(#ff9a8a,${RED})}
 #ui .bar.me i{background:linear-gradient(#b8ff9a,#3fbf4a)}
-#ui .bar.hero{width:84px;margin-left:-42px;height:11px}
-#ui .bar b{position:absolute;left:0;right:0;top:-17px;font:800 11px system-ui,sans-serif;color:#fff;text-align:center;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap}
+#ui .bar.hero{width:62px;margin-left:-31px;height:7px;transform:translateY(-18px)}
+#ui .bar b{position:absolute;left:0;right:0;top:-14px;font:800 10px system-ui,sans-serif;color:#fff;text-align:center;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap}
 #ui .bar.me b{color:#ffe08a}
 #ui .bar u{position:absolute;left:0;top:0;bottom:0;background:#ffffffcc;border-radius:2px;text-decoration:none}
 #ui .dmg{position:absolute;font:900 20px system-ui,sans-serif;color:#fff;text-shadow:0 2px 0 #000,0 0 4px #000;pointer-events:none;transform:translate(-50%,-50%)}
@@ -360,12 +360,12 @@ html[data-input=touch] #ui .skills,html[data-input=touch] #ui .hint{display:none
 #ui .slots i{width:30px;height:30px;border-radius:8px;background:#0b1630cc;border:2px solid #ffc83d88;display:grid;place-items:center}
 #ui .bar p{position:absolute;left:-2px;right:-2px;margin:0;background:#1b1f2a;border:1px solid #0b0e15;border-radius:2px;overflow:hidden}
 #ui .bar p i{display:block;height:100%}
-#ui .bar p.mp{top:calc(100% + 2px);height:5px}
+#ui .bar p.mp{top:calc(100% + 1.5px);height:3.5px}
 #ui .bar p.mp i{background:linear-gradient(#a6e2ff,#2a7bff)}
-#ui .bar p.xp{top:calc(100% + 9px);height:3px}
+#ui .bar p.xp{top:calc(100% + 6.5px);height:2px}
 #ui .bar p.xp i{background:linear-gradient(90deg,#ffd76a,#ff9a2a)}
 #ui .bar.hero:not(.me) p.xp{display:none}
-#ui .bar b s{display:inline-block;min-width:13px;margin-right:4px;padding:0 3px;border-radius:5px;background:#2b2f45;border:1px solid #ffd76a;color:#ffd76a;text-decoration:none;font-size:10px;line-height:13px}
+#ui .bar b s{display:inline-block;min-width:11px;margin-right:3px;padding:0 2px;border-radius:4px;background:#2b2f45;border:1px solid #ffd76a;color:#ffd76a;text-decoration:none;font-size:9px;line-height:11px}
 #ui .bar.mini p{display:none}
 #ui .sk.nomana,#touch .touch-button.nomana{filter:grayscale(.8) brightness(.7)}
 #ui .recall{position:absolute;right:calc(226px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:50%;border:3px solid ${GOLD};background:radial-gradient(circle at 35% 30%,#7fe0b0,#1d6b4a);color:#fff;display:grid;place-items:center;font:900 9px system-ui,sans-serif;text-shadow:0 1px 2px #000;box-shadow:0 3px 6px #0008;cursor:pointer;line-height:1.1;text-align:center}
@@ -502,13 +502,13 @@ html[data-input=touch] #ui .recall{right:calc(184px + env(safe-area-inset-right)
   #ui .slots{top:36px}
   #touch .touch-pause{top:4px}
   html[data-input=touch] #ui .cfgbtn{top:52px;right:14px;width:36px;height:36px;font-size:18px}
-  #ui .bar{width:46px;height:6px;margin-left:-23px;border-width:1px;transform:translateY(-10px)}
-  #ui .bar.hero{width:58px;margin-left:-29px;height:7px}
-  #ui .bar.mini{width:30px;height:4px;margin-left:-15px}
-  #ui .bar b{top:-12px;font-size:9px}
-  #ui .bar b s{min-width:10px;font-size:8px;line-height:10px;padding:0 2px;margin-right:2px}
-  #ui .bar p.mp{top:calc(100% + 1px);height:3px}
-  #ui .bar p.xp{top:calc(100% + 5px);height:2px}
+  #ui .bar{width:40px;height:5px;margin-left:-20px;border-width:1px;transform:translateY(-12px)}
+  #ui .bar.hero{width:48px;margin-left:-24px;height:5px;transform:translateY(-15px)}
+  #ui .bar.mini{width:28px;height:3.5px;margin-left:-14px;transform:translateY(-8px)}
+  #ui .bar b{top:-11px;font-size:8.5px}
+  #ui .bar b s{min-width:9px;font-size:7.5px;line-height:9px;padding:0 2px;margin-right:2px}
+  #ui .bar p.mp{top:calc(100% + 1px);height:2.5px}
+  #ui .bar p.xp{top:calc(100% + 4.5px);height:1.5px}
 }
 #touch .touch-button[data-held]{transform:scale(.92);filter:brightness(1.25)}
 html[data-input=touch] #ui .gold{right:calc(70px + env(safe-area-inset-right))}
@@ -1657,7 +1657,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     };
     h.anim = animated(def.model, obj, fallback, { idle: def.anims.idle, onModel: (model) => (h.weapons = arm(model, def.weapon, rot)) });
     addUnit(h);
-    h.lift = def.role === "tank" ? 3.2 : 2.9;
+    h.lift = def.role === "tank" ? 3.55 : 3.25;
     makeBar(h, `${slot.isPlayer ? "me" : team} hero`, slot.isPlayer ? `${def.name} (Tú)` : def.name);
     obj.position.copy(h.spawn);
     obj.rotation.y = team === "blue" ? Math.PI : 0;
