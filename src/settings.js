@@ -3,15 +3,24 @@
 import { storageKey } from "../core/paths.js";
 
 const KEY = storageKey("settings");
+const isTouch = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 const DEFAULTS = {
   music: true, // música encendida
   musicVol: 0.6, // 0…1
   sfx: true, // efectos de sonido
   sfxVol: 0.9,
   voices: true, // frases de los héroes
+  voiceLang: "es", // idioma del locutor y de los anuncios: "es" o "en"
+  quality: isTouch ? "low" : "high", // "low" | "medium" | "high"
   fps: false, // contador de FPS
   shake: true, // temblor de cámara en los golpes
 };
+
+export function qualityPace(q = values?.quality ?? DEFAULTS.quality) {
+  if (q === "low") return { pixelRatio: 0.85, frameRate: "thirty", shadows: false };
+  if (q === "medium") return { pixelRatio: 1.15, frameRate: "display", shadows: false };
+  return { pixelRatio: 2, frameRate: "display", shadows: true };
+}
 
 function read() {
   try {
@@ -56,6 +65,9 @@ const CSS = `
 #ui .settings .tg.on::after{left:25px}
 #ui .settings input[type=range]{width:min(150px,36vw);accent-color:#ffc83d}
 #ui .settings input[type=range]:disabled{opacity:.35}
+#ui .settings .seg{display:flex;border-radius:14px;overflow:hidden;border:2px solid #ffc83d;flex:none}
+#ui .settings .seg button{border:0;padding:5px 12px;font:800 13px system-ui,sans-serif;background:#0b1630;color:#fff;cursor:pointer}
+#ui .settings .seg button.on{background:#ffc83d;color:#3a1a00}
 #ui .settings .pct{width:38px;text-align:right;font:800 13px system-ui;opacity:.85}
 #ui .settings .close{display:block;margin:14px auto 0;font:900 17px system-ui,sans-serif;padding:10px 40px;border-radius:24px;border:3px solid #ffc83d;background:radial-gradient(circle at 35% 30%,#ffd76b,#d17a12);color:#3a1a00;cursor:pointer}
 #ui .fps{position:absolute;left:50%;bottom:calc(4px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;padding:2px 8px;border-radius:8px;background:#000a;color:#7dffa1;font:800 12px ui-monospace,monospace;pointer-events:none;display:none}
@@ -78,7 +90,9 @@ export function createSettingsPanel({ ui, onClick = () => {} }) {
     ${slider("musicVol", "Volumen de música", "music")}
     ${toggle("sfx", "Efectos de sonido")}
     ${slider("sfxVol", "Volumen de efectos", "sfx")}
-    ${toggle("voices", "Voces de los héroes")}
+    ${toggle("voices", "Voces", "Héroes, locutor y anuncios")}
+    <div class="row"><span>Idioma de las voces<small>Locutor de kills y anuncios de eventos</small></span><div class="seg" data-seg="voiceLang"><button data-o="es">Español</button><button data-o="en">English</button></div></div>
+    <div class="row"><span>Calidad gráfica<small>Bajo mejora mucho los FPS en móviles</small></span><div class="seg" data-seg="quality"><button data-o="low">Bajo</button><button data-o="medium">Medio</button><button data-o="high">Alto</button></div></div>
     ${toggle("fps", "Mostrar FPS")}
     ${toggle("shake", "Temblor de cámara", "Sacudida en golpes fuertes")}
     <button class="close">Cerrar</button>
@@ -97,10 +111,16 @@ export function createSettingsPanel({ ui, onClick = () => {} }) {
       root.querySelector(`[data-p="${r.dataset.v}"]`).textContent = `${v}%`;
     }
     fps.classList.toggle("on", !!settings.get("fps"));
+    for (const s of root.querySelectorAll("[data-seg]")) for (const b of s.querySelectorAll("[data-o]")) b.classList.toggle("on", settings.get(s.dataset.seg) === b.dataset.o);
   }
   root.addEventListener("click", (e) => {
     const k = e.target.closest("[data-k]")?.dataset.k;
-    if (k) {
+    const opt = e.target.closest("[data-o]");
+    if (opt) {
+      settings.set(opt.closest("[data-seg]").dataset.seg, opt.dataset.o);
+      onClick();
+      draw();
+    } else if (k) {
       settings.set(k, !settings.get(k));
       onClick();
       draw();

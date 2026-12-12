@@ -44,17 +44,21 @@ export function paceOf(declared) {
   return {
     pixelRatio:
       typeof ratio === "number" && Number.isFinite(ratio)
-        ? Math.min(Math.max(ratio, 1), 2)
+        ? Math.min(Math.max(ratio, 0.65), 2)
         : PIXEL_RATIO,
     full: declared?.frameRate === "display",
+    shadows: declared?.shadows !== false,
   };
 }
 
-/** Quality steps from the full pixel ratio: the resolution down to six tenths, then no shadows. */
-export function qualitySteps(fullRatio) {
+/** Quality steps from the full pixel ratio: scales down cleanly and disables shadows when needed. */
+export function qualitySteps(fullRatio, allowShadows = true) {
+  if (!allowShadows) {
+    return [1, 0.85, 0.72].map((scale) => ({ ratio: Math.max(0.75, fullRatio * scale), shadows: false }));
+  }
   return [
-    ...[1, 0.92, 0.85].map((scale) => ({ ratio: Math.max(1.25, fullRatio * scale), shadows: true })),
-    { ratio: Math.max(1.25, fullRatio * 0.85), shadows: false },
+    ...[1, 0.88, 0.78].map((scale) => ({ ratio: Math.max(0.85, fullRatio * scale), shadows: true })),
+    { ratio: Math.max(0.75, fullRatio * 0.75), shadows: false },
   ];
 }
 

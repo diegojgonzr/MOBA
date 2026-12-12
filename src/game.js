@@ -10,7 +10,7 @@ import { createSound } from "./audio/sound.js";
 import { createNotificationQueue } from "./notifications.js";
 import { createLobby } from "./lobby.js";
 import { connectMatch } from "./net.js";
-import { settings, createSettingsPanel } from "./settings.js";
+import { settings, createSettingsPanel, qualityPace } from "./settings.js";
 import { loadItem, saveItem } from "./store.js";
 import { HEROES, ROLES, heroById, BUILDS } from "./heroes.js";
 import { BATTLE_SPELLS, spellById, defaultSpellFor } from "./spells.js";
@@ -540,7 +540,10 @@ html[data-input=touch] #ui .slots{right:calc(70px + env(safe-area-inset-right))}
 #touch .touch-button[data-action=attack]{background:radial-gradient(circle at 35% 30%,#ff9d6b,#8a2a16) !important}
 `;
 
-export const pace = { pixelRatio: 2, frameRate: "display" };
+export const pace = qualityPace();
+settings.on((k) => {
+  if (k === "quality") window.dispatchEvent(new CustomEvent("moba:pace", { detail: qualityPace() }));
+});
 
 export function createGame({ scene, camera, lighting, state, flow, input, audio, tuning, things, ui }) {
   const sound = createSound(audio);
@@ -4419,8 +4422,9 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         if (!canvas) {
           canvas = document.createElement("canvas");
           try {
-            renderer = new THREE.WebGPURenderer({ canvas, antialias: true, alpha: true });
-            renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+            const q = settings.get("quality");
+            renderer = new THREE.WebGPURenderer({ canvas, antialias: q !== "low", alpha: true });
+            renderer.setPixelRatio(q === "low" ? 0.9 : q === "medium" ? 1.25 : Math.min(2, devicePixelRatio));
             renderer.setClearColor(0x000000, 0);
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
             renderer.init().then(() => (ready = true), () => (renderer = null));

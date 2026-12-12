@@ -104,7 +104,7 @@ resize();
 window.addEventListener("resize", resize);
 
 // The frame rate and resolution adapt to the machine that plays (pace.js).
-const pacer = createPacer(qualitySteps(fullRatio()), kept.pace, pace);
+const pacer = createPacer(qualitySteps(fullRatio(), pace.shadows), kept.pace, pace);
 function applyQuality(step) {
   const { ratio, shadows } = pacer.steps[step];
   if (renderer.shadowMap.enabled !== shadows) {
@@ -122,6 +122,11 @@ function applyQuality(step) {
   renderer.setPixelRatio(ratio);
   resize();
 }
+window.addEventListener("moba:pace", (e) => {
+  pace = paceOf(e.detail);
+  pacer.set(qualitySteps(fullRatio(), pace.shadows), pace);
+  applyQuality(0);
+});
 
 /** A game starts in a scene of its own, from the state the previous version saved, if any. */
 function start(module, state) {
