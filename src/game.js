@@ -4894,7 +4894,8 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   }
   function applyNetState(snap) {
     if (!match || !snap) return;
-    const dt = Math.max(0.03, Math.min(0.25, snap.t - (match.time || snap.t) || 0.066));
+    if (snap.t < match.time - 0.5) return;
+    const dt = Math.max(0.03, Math.min(0.2, snap.t - (match.time || snap.t) || 0.05));
     match.time = snap.t;
     match.kills = snap.k;
     if (snap.win && !ended) finish(snap.win === player?.team);
@@ -4908,8 +4909,9 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         if (h.netVel.lengthSq() > 144) h.netVel.set(0, 0, 0);
         h.netPos.set(sh.x, sh.y, sh.z);
       }
+      h.netExtrap = 0;
       h.netRot = sh.ry;
-      if (h.obj.position.distanceToSquared(h.netPos) > 100) h.obj.position.copy(h.netPos);
+      if (h.obj.position.distanceToSquared(h.netPos) > 64) h.obj.position.copy(h.netPos);
       const wasAlive = h.alive;
       h.alive = !!sh.al;
       h.hp = sh.hp;
@@ -4974,6 +4976,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         if (m.netVel.lengthSq() > 64) m.netVel.set(0, 0, 0);
         m.netPos.set(sm.x, 0, sm.z);
       }
+      m.netExtrap = 0;
       m.netRot = sm.ry;
     }
     for (let i = minions.length - 1; i >= 0; i--) {
@@ -5003,37 +5006,57 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         const localMoving = player.alive && move.lengthSq() > 0.0001 && !player.recall && player.stun <= 0;
         if (localMoving) {
           clearMoveOrder();
-          player.obj.position.addScaledVector(move.clone().normalize(), speedOf(player) * Math.min(1, move.length()) * delta);
+          const dir = steer(player.obj.position, move);
+          player.obj.position.addScaledVector(dir, speedOf(player) * Math.min(1, move.length()) * delta);
           keepInside(player.obj.position);
-          faceTo(player.obj, move, delta);
+          faceTo(player.obj, dir, delta);
           player.anim.base(player.def.anims.run);
+        } else if (player.alive && moveTarget && !player.recall && player.stun <= 0) {
+          const to = flat(moveTarget.clone().sub(player.obj.position));
+          const dist = to.length();
+          if (dist > 0.45) {
+            const dir = steer(player.obj.position, to);
+            player.obj.position.addScaledVector(dir, Math.min(dist, speedOf(player) * delta));
+            keepInside(player.obj.position);
+            faceTo(player.obj, dir, delta, 8);
+            player.anim.base(player.def.anims.run);
+          } else {
+            clearMoveOrder();
+            player.anim.base(player.def.anims.idle);
+          }
         } else if (player.alive) {
           player.anim.base(player.netMoving ? player.def.anims.run : player.def.anims.idle);
         }
+        const lerpAngle = (obj, target) => {
+          const diff = Math.atan2(Math.sin(target - obj.rotation.y), Math.cos(target - obj.rotation.y));
+          obj.rotation.y += diff * Math.min(1, delta * 14);
+        };
         for (const h of heroes) {
           h.anim.update(delta);
           if (h === player) {
             if (h.netPos) {
               const distSq = h.obj.position.distanceToSquared(h.netPos);
-              if (distSq > 36) h.obj.position.copy(h.netPos);
-              else if (!localMoving) h.obj.position.lerp(h.netPos, Math.min(1, delta * 8));
-              else if (distSq > 12) h.obj.position.lerp(h.netPos, Math.min(1, delta * 2.5));
+              if (distSq > 49) h.obj.position.copy(h.netPos);
+              else if (!localMoving && !moveTarget && distSq > 0.25) h.obj.position.lerp(h.netPos, Math.min(1, delta * 5));
+              else if (distSq > 16) h.obj.position.lerp(h.netPos, Math.min(1, delta * 2.5));
             }
           } else {
             if (h.netPos) {
-              if (h.netVel && h.alive) h.netPos.addScaledVector(h.netVel, delta);
-              h.obj.position.lerp(h.netPos, Math.min(1, delta * 12));
+              h.netExtrap = (h.netExtrap || 0) + delta;
+              if (h.netVel && h.alive && h.netExtrap < 0.16) h.netPos.addScaledVector(h.netVel, delta);
+              h.obj.position.lerp(h.netPos, Math.min(1, delta * 10));
             }
-            if (h.netRot != null) h.obj.rotation.y = h.netRot;
+            if (h.netRot != null) lerpAngle(h.obj, h.netRot);
           }
         }
         for (const m of minions) {
           m.anim.update(delta);
           if (m.netPos) {
-            if (m.netVel) m.netPos.addScaledVector(m.netVel, delta);
-            m.obj.position.lerp(m.netPos, Math.min(1, delta * 12));
+            m.netExtrap = (m.netExtrap || 0) + delta;
+            if (m.netVel && m.netExtrap < 0.16) m.netPos.addScaledVector(m.netVel, delta);
+            m.obj.position.lerp(m.netPos, Math.min(1, delta * 10));
           }
-          if (m.netRot != null) m.obj.rotation.y = m.netRot;
+          if (m.netRot != null) lerpAngle(m.obj, m.netRot);
         }
         if (input.pressed("shop")) toggleShop();
         if (input.pressed("follow")) toggleNearestAllyCamera();
@@ -5055,10 +5078,16 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         } else {
           deadText.style.display = "none";
           netSendTimer += delta;
-          if (netSendTimer >= 0.033) {
+          const sx = Number(stick.x.toFixed(2));
+          const sy = Number(stick.y.toFixed(2));
+          const atk = input.down("attack");
+          const changed = sx !== api._lx || sy !== api._ly || atk !== api._la;
+          if (changed || (netSendTimer >= (sx || sy || atk ? 0.045 : 0.15))) {
             netSendTimer = 0;
-            const stick = input.vector();
-            net.sendInput({ stick: { x: Number(stick.x.toFixed(2)), y: Number(stick.y.toFixed(2)) }, attack: input.down("attack") });
+            api._lx = sx;
+            api._ly = sy;
+            api._la = atk;
+            net.sendInput({ stick: { x: sx, y: sy }, attack: atk });
           }
         }
         if (Math.floor(player.gold) !== shopGold) {
@@ -5159,7 +5188,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       }
       if (net && isHost) {
         netSendTimer += delta;
-        if (netSendTimer >= 0.066) {
+        if (netSendTimer >= 0.05) {
           netSendTimer = 0;
           net.sendState(buildNetState());
         }
