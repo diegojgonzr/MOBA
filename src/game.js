@@ -1797,6 +1797,20 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       net.room.onMessage("state", (snap) => {
         if (!isHost) applyNetState(snap);
       });
+      net.room.onMessage("fxEvent", (ev) => {
+        if (isHost || !match || !ev) return;
+        const h = heroes[ev.hi];
+        if (!h || !h.alive) return;
+        if (ev.k === "atk") {
+          h.anim.once(h.def.anims.attack, ev.dur || 0.45);
+          cueAt(h.obj.position, h.def.ranged ? (h.def.ranged.arrow ? "arrow" : "bolt") : "swing", { gain: 0.6 });
+          if (ev.tx != null && ev.tz != null) ring(new THREE.Vector3(ev.tx, 0, ev.tz), 1.1, h.def.ranged?.color || "#ffe08a", 0.35);
+        } else if (ev.k === "sk") {
+          h.anim.once(h.def.anims[ev.key], ev.dur || 0.6);
+          cueAt(h.obj.position, ev.snd || "spin");
+          ring(new THREE.Vector3(ev.x ?? h.obj.position.x, 0, ev.z ?? h.obj.position.z), ev.r || 2.2, ev.c || "#7fd0ff", 0.5);
+        }
+      });
       net.room.onMessage("playerLeft", ({ sessionId, hostId }) => {
         remoteInputs.delete(sessionId);
         if (hostId === lineup.sessionId) isHost = true;
@@ -2532,7 +2546,9 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       return u.gone > 2.2;
     }
     u.atk -= delta;
+    u.netAtk = Math.max(0, (u.netAtk || 0) - delta);
     if (u.stun > 0) {
+      u.netMoving = false;
       u.anim.base("Idle_02");
       return false;
     }
@@ -2558,6 +2574,7 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         faceTo(u.obj, to, delta);
         if (u.atk <= 0) {
           u.atk = 1;
+          u.netAtk = 0.6;
           u.anim.once("Left_Slash", 0.6);
           damage(target, tuning.get("minion.damage") * (target.kind === "minion" ? 1 : 0.8));
         }
@@ -2571,8 +2588,12 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     if (goal && goal.lengthSq() > 0.01) {
       pos.addScaledVector(goal.normalize(), speed * delta);
       faceTo(u.obj, goal, delta);
+      u.netMoving = true;
       u.anim.base("Spear_Walk_inplace");
-    } else u.anim.base("Idle_02");
+    } else {
+      u.netMoving = false;
+      u.anim.base("Idle_02");
+    }
     return false;
   }
   let waveTimer = 4;
@@ -3228,7 +3249,9 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
   /* ---------- ataques y habilidades de los héroes ---------- */
   function basicAttack(h, target) {
     h.cd.attack = intervalOf(h);
-    h.anim.once(h.def.anims.attack, Math.min(0.6, h.cd.attack * 0.9));
+    const dur = Math.min(0.6, h.cd.attack * 0.9);
+    h.anim.once(h.def.anims.attack, dur);
+    if (net && isHost) net.sendFx({ k: "atk", hi: heroes.indexOf(h), dur, tx: target?.obj.position.x, tz: target?.obj.position.z });
     if (target) faceTo(h.obj, flat(target.obj.position.clone().sub(h.obj.position)));
     if (h.def.ranged) {
       cueAt(h.obj.position, h.def.ranged.arrow ? "arrow" : "bolt", { gain: 0.6 });
@@ -3278,7 +3301,9 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
     // Las habilidades pegan un 5% más por nivel de héroe y un 22% más por nivel de poder
     const sMult = 1 + 0.22 * (sLvl - 1);
     const extra = bonus(h, "damage") + (s.damage ?? 0) * (0.05 * lvlK(h) + 0.22 * (sLvl - 1));
-    h.anim.once(h.def.anims[key], s.type === "leap" ? 0.7 : 0.6);
+    const skDur = s.type === "leap" ? 0.7 : 0.6;
+    h.anim.once(h.def.anims[key], skDur);
+    if (net && isHost) net.sendFx({ k: "sk", hi: heroes.indexOf(h), key, dur: skDur, snd: s.sound ?? "spin", x: pos.x, z: pos.z, r: s.radius || 2.2, c: s.color || "#7fd0ff" });
     cueAt(pos, s.sound ?? "spin");
     // Su frase: la del jugador siempre; la de los demás, solo si están cerca y más baja.
     const near = !player || pos.distanceTo(player.obj.position) < 14;
@@ -4886,6 +4911,8 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         ry: Number(m.obj.rotation.y.toFixed(2)),
         hp: Math.round(m.hp),
         mhp: Math.round(m.maxHp),
+        mv: m.netMoving ? 1 : 0,
+        ak: (m.netAtk || 0) > 0.2 ? 1 : 0,
       })),
       st: [...units]
         .filter((u) => u.kind === "tower" || u.kind === "core")
@@ -4942,7 +4969,10 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
         revive(h);
         if (h === player) clearCameraOverride();
       }
-      if (h.alive && h !== player) h.anim.base(h.netMoving ? h.def.anims.run : h.def.anims.idle);
+      if (h.alive && h !== player) {
+        const movingNow = h.netMoving || (h.netVel && h.netVel.lengthSq() > 0.25);
+        h.anim.base(movingNow ? h.def.anims.run : h.def.anims.idle);
+      }
     });
     const structs = [...units].filter((u) => u.kind === "tower" || u.kind === "core");
     snap.st?.forEach((st, i) => {
@@ -4978,6 +5008,10 @@ export function createGame({ scene, camera, lighting, state, flow, input, audio,
       }
       m.netExtrap = 0;
       m.netRot = sm.ry;
+      m.netMoving = !!sm.mv;
+      if (sm.ak && !m._wasAk) m.anim.once("Left_Slash", 0.6);
+      m._wasAk = !!sm.ak;
+      m.anim.base(m.netMoving || (m.netVel && m.netVel.lengthSq() > 0.15) ? "Spear_Walk_inplace" : "Idle_02");
     }
     for (let i = minions.length - 1; i >= 0; i--) {
       const m = minions[i];
