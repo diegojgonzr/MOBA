@@ -22,10 +22,14 @@ function shuffle(a) {
 class MobaRoom extends Room {
   onCreate(options) {
     this.mode = MODES[options?.mode] ? options.mode : "classic";
+    this.purpose = options?.purpose === "tiktok" ? "tiktok" : "match";
     this.teamSize = MODES[this.mode].teamSize;
-    this.maxClients = this.teamSize * 2;
+    this.maxClients = this.purpose === "tiktok" ? 1 : this.teamSize * 2;
+    // La conexión de TikTok de una partida contra bots no es una sala multijugador.
+    if (this.purpose === "tiktok") this.setPrivate(true);
     this.phase = "waiting"; // waiting | pick | playing
     this.players = new Map(); // sessionId -> { sessionId, name, team, index }
+    this.disconnected = new Set();
     this.hostId = null;
     this.teams = null;
     this.order = [];
@@ -37,8 +41,15 @@ class MobaRoom extends Room {
     this.tiktokUser = "";
     this.tiktokLikes = 0;
     this.tiktokGifts = {};
+    this.matchStarted = false;
 
-    this.setMetadata({ mode: this.mode, phase: this.phase });
+    this.setMetadata({ mode: this.mode, purpose: this.purpose, phase: this.phase });
+
+    // El cliente pide el estado después de instalar sus oyentes, incluso si ya empezó el draft.
+    this.onMessage("requestLobbyState", (client) => {
+      this.sendCurrentLobby(client);
+      if (this.phase === "playing") client.send("hostConnection", this.hostConnection());
+    });
 
     this.onMessage("startWithBots", (client) => {
       if (this.phase === "waiting" && client.sessionId === this.hostId) {
@@ -57,6 +68,7 @@ class MobaRoom extends Room {
     });
 
     this.onMessage("setSpell", (client, data) => {
+      if (!this.teams) return;
       const slot = [...this.teams.blue, ...this.teams.red].find((s) => s.sessionId === client.sessionId);
       if (slot && typeof data?.spell === "string") slot.spell = data.spell;
     });
@@ -232,6 +244,7 @@ class MobaRoom extends Room {
 
     this.broadcastLobby();
 
+    if (this.purpose === "tiktok") return;
     if (this.players.size >= this.maxClients) {
       this.beginPick();
     } else if (!this.waitTimer) {
@@ -242,7 +255,26 @@ class MobaRoom extends Room {
     }
   }
 
+  onDrop(client) {
+    // Reservar la misma plaza durante cortes breves; no cambiar de anfitrión todavía.
+    this.disconnected.add(client.sessionId);
+    this.broadcast("playerConnection", { sessionId: client.sessionId, hostId: this.hostId, connected: false });
+    if (client.sessionId === this.hostId) this.broadcast("hostConnection", this.hostConnection());
+    this.allowReconnection(client, 45).catch(() => {});
+  }
+
+  onReconnect(client) {
+    this.disconnected.delete(client.sessionId);
+    this.broadcast("playerConnection", { sessionId: client.sessionId, hostId: this.hostId, connected: true });
+    if (client.sessionId === this.hostId) this.broadcast("hostConnection", this.hostConnection());
+    client.send("hostConnection", this.hostConnection());
+    // Un jugador que cayó durante el draft necesita el turno más reciente.
+    if (this.phase !== "playing" || !this.matchStarted) this.sendCurrentLobby(client);
+  }
+
   onLeave(client) {
+    if (!this.players.has(client.sessionId)) return;
+    this.disconnected.delete(client.sessionId);
     this.players.delete(client.sessionId);
     if (this.hostId === client.sessionId) {
       this.hostId = this.players.keys().next().value ?? null;
@@ -251,7 +283,12 @@ class MobaRoom extends Room {
       this.broadcastLobby();
     } else if (this.phase === "playing") {
       this.broadcast("playerLeft", { sessionId: client.sessionId, hostId: this.hostId });
+      this.broadcast("hostConnection", this.hostConnection());
     }
+  }
+
+  hostConnection() {
+    return { hostId: this.hostId, connected: !!this.hostId && !this.disconnected.has(this.hostId) };
   }
 
   onDispose() {
@@ -260,13 +297,21 @@ class MobaRoom extends Room {
     this.waitTimer?.clear();
   }
 
+  lobbyData() {
+    return { mode: this.mode, maxClients: this.maxClients, hostId: this.hostId, players: [...this.players.values()] };
+  }
+
+  sendCurrentLobby(client) {
+    if (this.phase === "waiting") client.send("lobbyState", this.lobbyData());
+    else if (this.phase === "pick") client.send("pickState", this.pickData());
+    else if (this.phase === "playing" && this.teams) {
+      if (this.matchStarted) client.send("startMatch", { mode: this.mode, hostId: this.hostId, blue: this.teams.blue, red: this.teams.red });
+      else client.send("pickState", { teams: this.teams, turnIndex: this.turnIndex, turnLeft: 0, done: true, hostId: this.hostId });
+    }
+  }
+
   broadcastLobby() {
-    this.broadcast("lobbyState", {
-      mode: this.mode,
-      maxClients: this.maxClients,
-      hostId: this.hostId,
-      players: [...this.players.values()],
-    });
+    this.broadcast("lobbyState", this.lobbyData());
   }
 
   beginPick() {
@@ -274,7 +319,7 @@ class MobaRoom extends Room {
     this.waitTimer?.clear();
     this.phase = "pick";
     this.lock();
-    this.setMetadata({ mode: this.mode, phase: this.phase });
+    this.setMetadata({ mode: this.mode, purpose: this.purpose, phase: this.phase });
 
     const n = this.teamSize;
     const makeTeam = (team) => {
@@ -315,6 +360,7 @@ class MobaRoom extends Room {
       this.phase = "playing";
       this.broadcast("pickState", { teams: this.teams, turnIndex: this.turnIndex, turnLeft: 0, done: true, hostId: this.hostId });
       this.clock.setTimeout(() => {
+        this.matchStarted = true;
         this.broadcast("startMatch", {
           mode: this.mode,
           hostId: this.hostId,
@@ -355,25 +401,32 @@ class MobaRoom extends Room {
     this.nextTurn();
   }
 
-  broadcastPick() {
-    this.broadcast("pickState", {
+  pickData() {
+    return {
       teams: this.teams,
       turnIndex: this.turnIndex,
       turnLeft: this.turnLeft,
       orderSlot: this.order[this.turnIndex] ?? null,
       done: false,
       hostId: this.hostId,
-    });
+    };
+  }
+
+  broadcastPick() {
+    this.broadcast("pickState", this.pickData());
   }
 }
 
 const server = http.createServer();
 
 const gameServer = new Server({
-  transport: new WebSocketTransport({ server, perMessageDeflate: false }),
+  // El límite predeterminado de 4 KiB cierra una sala 5v5 al crecer sus instantáneas.
+  // Sigue existiendo un límite para evitar mensajes arbitrariamente grandes.
+  transport: new WebSocketTransport({ server, perMessageDeflate: false, maxPayload: 128 * 1024, pingInterval: 10000, pingMaxRetries: 3 }),
 });
 
-gameServer.define("moba", MobaRoom);
+// Una sala 3v3 nunca debe aceptar un jugador que buscaba 5v5 (ni al revés).
+gameServer.define("moba", MobaRoom).filterBy(["mode", "purpose"]);
 
 gameServer.listen(PORT, "0.0.0.0").then(() => {
   const ips = Object.values(os.networkInterfaces())
